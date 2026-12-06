@@ -9,5 +9,5 @@ window.LEAVE_CONFIG = {
   // <staff id>@<this domain>. Must match the STAFF_EMAIL_DOMAIN secret of the
   // staff-admin function (both default to staff.local).
   STAFF_EMAIL_DOMAIN: "staff.local",
-  COMPANY_NAME: "",
+  COMPANY_NAME: "Perfectsoft Computer Sdn Bhd",
 };
