@@ -20,3 +20,4 @@ Setup takes about 20 minutes: see **[SETUP.md](SETUP.md)**.
 | `supabase/migrations/` | Database tables, rules and server-side checks |
 | `supabase/functions/staff-admin/` | Edge Function employers use to create logins and reset passwords |
 | `supabase/first_employer.sql` | One-off script to make the first employer |
+| `demo/index.html` | Stand-alone demo with sample data saved in the browser (no database), including printing |
