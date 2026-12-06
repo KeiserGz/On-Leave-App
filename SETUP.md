@@ -8,6 +8,16 @@ This takes about 20 minutes. You need a free [Supabase](https://supabase.com) ac
 2. Pick a name (for example `on-leave`), set a database password and keep it somewhere safe.
 3. Choose the region closest to your staff (for Malaysia, **Southeast Asia (Singapore)**).
 
+## Shortcut: Supabase's GitHub integration
+
+If you connected this repository to the project (**Project Settings > Integrations > GitHub**), check these settings:
+
+- **Supabase directory:** `.` (the repository root, which holds the `supabase` folder)
+- **Production branch:** `main`
+- **Deploy to production:** on
+
+With these settings, merging into `main` runs the migration (step 2) and deploys `staff-admin` (step 5) for you. It also applies `supabase/config.jsonc`, which already switches off public sign-up (step 3). Afterwards, check that **Table Editor** lists `leave_requests` and `profiles`, that **Edge Functions** lists `staff-admin`, and that sign-up is off under **Authentication**. Do any step that didn't happen by hand, then continue with step 4.
+
 ## 2. Create the database
 
 1. In the project, open **SQL Editor** and choose **New query**.
