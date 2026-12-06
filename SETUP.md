@@ -82,6 +82,15 @@ Rules checked on the server, so they can't be bypassed from the browser:
 - **Backdating:** only sick leave can be backdated.
 - **New year:** one request can't cross into a new year.
 
+### Printing
+
+- **Leave application form:** the **Print** button next to any request (employees on **My leave**, employers under **Approvals > All requests**) prints a one-page A4 form with the employee's details, the dates and working days, the balance, the decision, and signature lines for the employee and the approver.
+- **Request list:** **Approvals > Print list** prints all requests for the chosen team and year, with totals.
+- **Balance sheet:** **Staff > Print balances** prints every active person's taken, pending and remaining days, grouped by team.
+- **Any page:** printing with the browser's own Print or Ctrl+P hides buttons and menus.
+
+To get a PDF instead of paper, choose **Save as PDF** in the print dialog. Set `COMPANY_NAME` in `config.js` so it appears at the top of every printout.
+
 ### Changing the teams
 
 The three teams are in the `teams` table. In the SQL Editor:

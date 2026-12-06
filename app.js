@@ -130,7 +130,7 @@ sb.auth.onAuthStateChange(ev => {
     // Clear everything the last person could see, in case the device is shared.
     me = null;
     D = { profiles: [], reqs: [], settings: { rest_days: [], quota: {} }, hols: [], teams: [] };
-    ['who', 'nav', 'mine', 'bars', 'teams', 'queue', 'away', 'all', 'staffT', 'hols', 'rest', 'quota', 'cover', 'cal'].forEach(id => { $(id).innerHTML = ''; });
+    ['who', 'nav', 'mine', 'bars', 'teams', 'queue', 'away', 'all', 'staffT', 'hols', 'rest', 'quota', 'cover', 'cal', 'printArea'].forEach(id => { $(id).innerHTML = ''; });
     $('f').reset(); $('err').textContent = ''; banner('');
     if ($('dlg').open) $('dlg').close(); if ($('sd').open) $('sd').close();
     history.replaceState(null, '', location.pathname + location.search);
@@ -203,7 +203,7 @@ function mine() {
     const by = r.decided_by && r.decided_by !== me.id ? person(r.decided_by).full_name : '';
     const note = by || r.decision_note ? `<div class="note">${by ? esc(by) + ': ' : ''}${esc(r.decision_note || r.status.toLowerCase())}</div>` : '';
     const can = r.status === 'Pending' || (r.status === 'Approved' && r.start_date > TODAY);
-    return `<tr><td data-l="Type">${esc(r.type)}</td><td data-l="Dates" class="nw">${esc(range(r))}</td><td data-l="Days" class="n">${num(r.days)}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Reason">${esc(r.reason)}${note}</td><td data-l="">${can ? `<button class="btn ghost small" data-cancel="${esc(r.id)}">Cancel</button>` : ''}</td></tr>`;
+    return `<tr><td data-l="Type">${esc(r.type)}</td><td data-l="Dates" class="nw">${esc(range(r))}</td><td data-l="Days" class="n">${num(r.days)}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Reason">${esc(r.reason)}${note}</td><td data-l=""><span class="btns" style="justify-content:flex-end"><button class="btn ghost small" data-print="${esc(r.id)}">Print</button>${can ? `<button class="btn ghost small" data-cancel="${esc(r.id)}">Cancel</button>` : ''}</span></td></tr>`;
   }).join('') : `<tr><td colspan="6"><div class="empty">No ${f === 'All' ? '' : f.toLowerCase() + ' '}requests yet.</div></td></tr>`;
 }
 
@@ -231,7 +231,7 @@ function approvals() {
   if ($('fy').dataset.init) { $('fy').value = $('fy').dataset.init; delete $('fy').dataset.init; }
   const yr = $('fy').value;
   const all = D.reqs.filter(r => inTeam(r, t) && r.start_date.slice(0, 4) === yr);
-  $('all').innerHTML = all.length ? all.map(r => `<tr><td data-l="Employee">${esc(person(r.staff).full_name)}</td><td data-l="Team"><span class="team">${esc(person(r.staff).team)}</span></td><td data-l="Type">${esc(r.type)}</td><td data-l="Dates" class="nw">${esc(range(r))}</td><td data-l="Days" class="n">${num(r.days)}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Decision">${r.decided_by ? esc(person(r.decided_by).full_name) + (r.decision_note ? ': ' + esc(r.decision_note) : '') : ''}</td></tr>`).join('') : '<tr><td colspan="7"><div class="empty">No requests in this year.</div></td></tr>';
+  $('all').innerHTML = all.length ? all.map(r => `<tr><td data-l="Employee">${esc(person(r.staff).full_name)}</td><td data-l="Team"><span class="team">${esc(person(r.staff).team)}</span></td><td data-l="Type">${esc(r.type)}</td><td data-l="Dates" class="nw">${esc(range(r))}</td><td data-l="Days" class="n">${num(r.days)}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Decision">${r.decided_by ? esc(person(r.decided_by).full_name) + (r.decision_note ? ': ' + esc(r.decision_note) : '') : ''}</td><td data-l=""><button class="btn ghost small" data-print="${esc(r.id)}">Print</button></td></tr>`).join('') : '<tr><td colspan="8"><div class="empty">No requests in this year.</div></td></tr>';
 }
 function staff() {
   const t = $('fst').value, yr = TODAY.slice(0, 4);
@@ -327,6 +327,8 @@ document.addEventListener('click', e => {
     });
     return;
   }
+  const pr = e.target.closest('[data-print]');
+  if (pr) { const r = D.reqs.find(x => x.id === pr.dataset.print); if (r) printSlip(r); return; }
   const ed = e.target.closest('[data-edit]');
   if (ed) openStaff(D.profiles.find(p => p.id === ed.dataset.edit));
 });
@@ -355,6 +357,82 @@ $('hf').addEventListener('submit', e => {
     $('hf').reset(); await refresh(); toast('Holiday added');
   });
 });
+
+/* ---------------- printing ---------------- */
+const restText = () => rest().slice().sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map(d => DOW[d]).join(', ') || 'none';
+const when = ts => { if (!ts) return '—'; const d = new Date(ts); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const dayName = s => DOW[parse(s).getDay()];
+// Values passed to kv() must already be escaped.
+const kv = rows => `<table class="kv"><tbody>${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
+function docHead(title, ref) {
+  return `<div class="doc-head"><div>${C.COMPANY_NAME ? `<div class="doc-co">${esc(C.COMPANY_NAME)}</div>` : ''}<h1>${esc(title)}</h1></div><div class="doc-ref">${ref ? esc(ref) + '<br>' : ''}Printed ${esc(fmtY(TODAY))}<br>by ${esc(me.full_name)}</div></div>`;
+}
+const docFoot = () => `<div class="doc-foot">Working days exclude rest days (${esc(restText())}) and public holidays. Printed from the leave application system.</div>`;
+function printDoc(html) {
+  $('printArea').innerHTML = `<div class="doc">${html}</div>`;
+  document.body.classList.add('print-doc');
+  setTimeout(() => window.print(), 50);
+}
+addEventListener('afterprint', () => { document.body.classList.remove('print-doc'); $('printArea').innerHTML = ''; });
+
+function printSlip(r) {
+  const p = r.staff === me.id ? me : person(r.staff), yr = r.start_date.slice(0, 4), q = quota(r.type), { u, p: pp } = used(r.staff, r.type, yr);
+  const decider = r.decided_by ? person(r.decided_by).full_name : '';
+  const bal = q == null
+    ? kv([['Leave type', 'Unpaid, no yearly limit'], ['Unpaid days approved in ' + yr, esc(dn(u))]])
+    : kv([['Yearly entitlement', esc(dn(q))], ['Approved this year', esc(dn(u))], ['Pending this year', esc(dn(pp))], ['Balance left', '<b>' + esc(dn(q - u - pp)) + '</b>']]);
+  const stamp = `<span class="stamp ${esc(r.status)}">${esc(r.status)}</span>`;
+  const decision = r.status === 'Pending' ? kv([['Status', stamp]])
+    : kv([['Status', stamp], [r.status === 'Cancelled' ? 'Cancelled by' : 'Decided by', esc(decider || p.full_name)], ['Date', esc(when(r.decided_at))], ['Note', esc(r.decision_note || '—')]]);
+  printDoc(
+    docHead('Leave application form', 'Ref LV-' + r.id.slice(0, 8).toUpperCase()) +
+    '<h2>Employee</h2>' + kv([['Name', esc(p.full_name)], ['Staff ID', esc(p.staff_id)], ['Team', esc(p.team)]]) +
+    '<h2>Leave requested</h2>' + kv([
+      ['Leave type', esc(r.type)],
+      ['First day', esc(fmtY(r.start_date) + ' (' + dayName(r.start_date) + ')')],
+      ['Last day', esc(fmtY(r.end_date) + ' (' + dayName(r.end_date) + ')')],
+      ['Working days', '<b>' + esc(num(r.days) + (r.half_day ? ' (half day)' : '')) + '</b>'],
+      ['Reason', esc(r.reason)],
+      ['Work covered by', esc(r.cover ? person(r.cover).full_name : 'Not needed')],
+      ['Submitted', esc(when(r.created_at))],
+    ]) +
+    `<h2>${esc(r.type)} leave balance, ${esc(yr)}</h2>` + bal +
+    '<h2>Decision</h2>' + decision +
+    `<div class="sigs"><div class="sig"><b>Employee</b>${esc(p.full_name)}<br>Signature and date</div><div class="sig"><b>${r.status === 'Rejected' ? 'Decided by' : 'Approved by'}</b>${esc(r.status === 'Pending' || r.status === 'Cancelled' ? 'Name' : decider)}<br>Signature and date</div></div>` +
+    docFoot()
+  );
+}
+function printList() {
+  const t = $('ft').value, yr = $('fy').value || TODAY.slice(0, 4);
+  const rows = D.reqs.filter(r => inTeam(r, t) && r.start_date.slice(0, 4) === yr).sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const c = st => rows.filter(r => r.status === st);
+  const apprDays = c('Approved').reduce((s, r) => s + num(r.days), 0);
+  printDoc(
+    docHead(`Leave requests, ${yr}`) +
+    `<div class="rep-sum"><span>Team: <b>${esc(t || 'All teams')}</b></span><span>Requests: <b>${rows.length}</b></span><span>Approved: <b>${c('Approved').length}</b> (${esc(dn(apprDays))})</span><span>Pending: <b>${c('Pending').length}</b></span><span>Rejected: <b>${c('Rejected').length}</b></span><span>Cancelled: <b>${c('Cancelled').length}</b></span></div>` +
+    `<table class="rep"><thead><tr><th>Employee</th><th>Staff ID</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Decided by</th></tr></thead><tbody>` +
+    (rows.length ? rows.map(r => { const p = person(r.staff); return `<tr><td>${esc(p.full_name)}</td><td>${esc(p.staff_id || '')}</td><td>${esc(p.team)}</td><td>${esc(r.type)}</td><td class="nw">${esc(range(r))}</td><td class="n">${num(r.days)}</td><td>${esc(r.status)}</td><td>${r.decided_by ? esc(person(r.decided_by).full_name) : ''}</td></tr>`; }).join('') : '<tr><td colspan="8">No requests.</td></tr>') +
+    '</tbody></table>' + docFoot()
+  );
+}
+function printBalances() {
+  const t = $('fst').value, yr = TODAY.slice(0, 4);
+  const teams = t ? [t] : D.teams;
+  const cell = (id, type) => { const q = quota(type), { u, p } = used(id, type, yr); return `<td class="n">${u}</td><td class="n">${p}</td><td class="n"><b>${q - u - p}</b></td>`; };
+  const body = teams.map(tm => {
+    const ps = D.profiles.filter(p => p.team === tm && p.active).sort((a, b) => a.full_name.localeCompare(b.full_name));
+    if (!ps.length) return '';
+    return `<tr class="grp"><td colspan="12">${esc(tm)} (${ps.length})</td></tr>` + ps.map(p => `<tr><td>${esc(p.full_name)}</td><td>${esc(p.staff_id)}</td>${cell(p.id, 'Annual')}${cell(p.id, 'Sick')}${cell(p.id, 'Emergency')}<td class="n">${used(p.id, 'Unpaid', yr).u}</td></tr>`).join('');
+  }).join('');
+  printDoc(
+    docHead(`Staff leave balances, ${yr}`) +
+    `<div class="rep-sum"><span>Team: <b>${esc(t || 'All teams')}</b></span><span>Entitlement: Annual <b>${quota('Annual')}</b>, Sick <b>${quota('Sick')}</b>, Emergency <b>${quota('Emergency')}</b> days</span><span>Active staff only</span></div>` +
+    `<table class="rep"><thead><tr><th rowspan="2">Name</th><th rowspan="2">Staff ID</th><th class="n" colspan="3">Annual</th><th class="n" colspan="3">Sick</th><th class="n" colspan="3">Emergency</th><th class="n">Unpaid</th></tr><tr>${'<th class="n">Taken</th><th class="n">Pending</th><th class="n">Left</th>'.repeat(3)}<th class="n">Taken</th></tr></thead><tbody>${body || '<tr><td colspan="12">No staff.</td></tr>'}</tbody></table>` +
+    docFoot()
+  );
+}
+$('printAll').addEventListener('click', printList);
+$('printBal').addEventListener('click', printBalances);
 
 /* ---------------- staff dialog ---------------- */
 let editing = null;

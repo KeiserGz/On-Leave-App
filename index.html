@@ -102,13 +102,13 @@
   <div class="queue" id="queue"></div>
   <div style="margin-top:40px"><h2>Away in the next 30 days</h2><div class="away" id="away"></div></div>
   <div style="margin-top:40px">
-    <div class="secthead"><h2>All requests</h2><div class="filters"><label for="fy">Year</label><select id="fy"></select></div></div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Decision</th></tr></thead><tbody id="all"></tbody></table></div>
+    <div class="secthead"><h2>All requests</h2><div class="filters"><label for="fy">Year</label><select id="fy"></select><button class="btn ghost small" id="printAll">Print list</button></div></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Decision</th><th></th></tr></thead><tbody id="all"></tbody></table></div>
   </div>
 </div></section>
 
 <section id="v-staff" class="band" hidden><div class="wrap">
-  <div class="secthead"><h2>Staff</h2><div class="filters"><label for="fst">Team</label><select id="fst"></select><button class="btn small" id="addStaff">Add staff</button></div></div>
+  <div class="secthead"><h2>Staff</h2><div class="filters"><label for="fst">Team</label><select id="fst"></select><button class="btn ghost small" id="printBal">Print balances</button><button class="btn small" id="addStaff">Add staff</button></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Staff ID</th><th>Team</th><th>Access</th><th class="n">Annual left</th><th class="n">Sick left</th><th></th></tr></thead><tbody id="staffT"></tbody></table></div>
   <p class="hint">Employer accounts approve leave for every team, manage staff and change settings. Employee accounts apply for and see only their own leave.</p>
 </div></section>
@@ -160,6 +160,7 @@
   </div>
 </form></dialog>
 <div class="toast" id="toast" role="status"></div>
+<div id="printArea" class="print-only"></div>
 
 <script src="config.js"></script>
 <script src="vendor/supabase-2.119.0.js"></script>
