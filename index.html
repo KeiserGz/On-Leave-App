@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Leave Application</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an office tool people use in a minute and trust
+   IDEA the paper leave slip: one form, a stamped status, a balance card
+   PICTURE the live slip summary: working days large beside a month calendar of the request
+   COLOUR white and black, one mint field for the summary and approvals; night black with mint ink
+   TYPE Space Grotesk 700 for titles and figures + Inter for text
+   LAYOUT laptop: form left, summary + balances right; phone: title, summary, form, history */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mut:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#d9d9d9,#2c2c2c);--mint:light-dark(#b8f5d0,#123a26);--mintInk:light-dark(#0b0b0b,#b8f5d0);--soft:light-dark(#f4f4f4,#161616);--red:light-dark(#c4221a,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05}
+h2{font-size:24px;line-height:1.15;margin-bottom:14px}
+h3{font-size:18px}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-bottom:1px solid var(--line);padding-block:20px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.who{color:var(--mut);font-size:14px;margin-top:4px}
+.tabs{display:flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px}
+.tabs button{border:0;background:none;color:var(--ink);font:600 15px Inter,sans-serif;padding:10px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.panel{border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.4vw,28px);background:var(--bg)}
+form{display:grid;gap:16px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.req{color:var(--red)}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--mintInk) 60%,transparent);outline-offset:2px;border-color:var(--ink)}
+.check{display:flex;gap:10px;align-items:center;font-weight:500}
+.check input{width:22px;min-height:22px;height:22px;accent-color:var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin-top:5px}
+.err{color:var(--red);font-size:14px;font-weight:600;min-height:1.2em}
+.btn{font:600 16px Inter,sans-serif;border-radius:10px;padding:12px 20px;min-height:46px;cursor:pointer;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.small{padding:8px 14px;min-height:40px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.slip{background:var(--mint);color:var(--mintInk);border-radius:14px;padding:clamp(18px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:22px}
+.big{font-size:clamp(56px,8vw,84px);line-height:.95;font-weight:700}
+.slip .lbl{font-weight:600;margin-top:6px}
+.slip .rng{font-size:15px;margin-top:10px}
+.slip .after{margin-top:14px;font-size:14px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:13px;text-align:center}
+.cal .mh{grid-column:1/-1;font:700 15px "Space Grotesk",sans-serif;text-align:start;margin-bottom:4px}
+.cal .dh{font-weight:600;opacity:.7}
+.cal span{padding:5px 0;border-radius:6px;font-variant-numeric:tabular-nums}
+.cal .we{opacity:.4}
+.cal .hol{text-decoration:underline wavy;opacity:.55}
+.cal .on{background:var(--mintInk);color:var(--mint);font-weight:700;opacity:1}
+.cal .today{outline:1.5px solid currentColor}
+.bal{margin-top:20px;display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.track{height:12px;border-radius:6px;background:var(--soft);border:1px solid var(--line);overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.track .u{background:var(--ink)}
+.track .p{background:repeating-linear-gradient(45deg,var(--ink) 0 3px,transparent 3px 6px)}
+.bar b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{font-size:13px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1.5px solid var(--ink);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:11px 10px;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1.5px solid var(--ink);white-space:nowrap}
+.st.Pending{border-style:dashed}
+.st.Approved{background:var(--mint);color:var(--mintInk);border-color:var(--mint)}
+.st.Rejected{background:var(--ink);color:var(--bg)}
+.st.Cancelled{border-color:var(--line);color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin-top:3px}
+.secthead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters select{width:auto;min-height:40px;padding:6px 10px;font-size:15px}
+.queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.card{border:1.5px dashed var(--ink);border-radius:14px;padding:18px;display:grid;gap:10px}
+.card .days{font:700 34px/1 "Space Grotesk",sans-serif}
+.card .meta{font-size:14px;color:var(--mut)}
+.empty{padding:26px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);text-align:center}
+.away{display:grid;gap:8px}
+.away div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:24px}
+.stat{background:var(--soft);border-radius:12px;padding:14px 16px}
+.stat .num{font-size:34px;font-weight:700;line-height:1}
+.stat div:last-child{font-size:14px;color:var(--mut);margin-top:4px}
+.stat.hi{background:var(--mint);color:var(--mintInk)}
+.stat.hi div:last-child{color:inherit}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{border:1.5px solid var(--ink);border-radius:14px;background:var(--bg);color:var(--ink);padding:22px;max-width:min(440px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.side{order:-1}}
+@media(max-width:600px){.slip{grid-template-columns:minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}.away div{grid-template-columns:minmax(0,1fr) auto}.away div span:nth-child(2){grid-column:1/-1;order:3}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;text-align:left}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <div><h1>Leave application</h1><div class="who" id="who"></div></div>
+  <div class="tabs" role="group" aria-label="View">
+    <button id="tabEmp" aria-pressed="true">Employee</button>
+    <button id="tabMgr" aria-pressed="false">Manager</button>
+  </div>
+</div></header>
+
+<main>
+<section id="emp" class="band"><div class="wrap">
+  <div class="grid">
+    <div class="panel">
+      <h2>New request</h2>
+      <form id="f" novalidate>
+        <div>
+          <label for="type">Leave type <span class="req">*</span></label>
+          <select id="type"></select>
+        </div>
+        <div class="row2">
+          <div><label for="start">First day <span class="req">*</span></label><input type="date" id="start"></div>
+          <div><label for="end">Last day <span class="req">*</span></label><input type="date" id="end"></div>
+        </div>
+        <label class="check" for="half"><input type="checkbox" id="half"> Half day (single date only)</label>
+        <div>
+          <label for="reason">Reason <span class="req">*</span></label>
+          <textarea id="reason" maxlength="300" placeholder="A short note for your manager"></textarea>
+        </div>
+        <div>
+          <label for="cover">Work covered by</label>
+          <select id="cover"></select>
+          <div class="hint">Who picks up urgent work while you're away.</div>
+        </div>
+        <div class="err" id="err" role="alert"></div>
+        <div class="btns"><button class="btn" id="submit" type="submit">Submit request</button><button class="btn ghost" type="reset" id="clear">Clear</button></div>
+      </form>
+    </div>
+    <div class="side">
+      <div class="slip" aria-live="polite">
+        <div>
+          <div class="big num" id="days">0</div>
+          <div class="lbl" id="daysLbl">working days</div>
+          <div class="rng" id="rng">Pick your dates</div>
+          <div class="after" id="after"></div>
+        </div>
+        <div class="cal" id="cal"></div>
+      </div>
+      <div class="bal panel" style="margin-top:20px">
+        <h3>Your balance, 2026</h3>
+        <div id="bars" class="bal" style="margin-top:4px"></div>
+        <div class="key"><span><i style="background:var(--ink)"></i>Taken</span><span><i style="background:repeating-linear-gradient(45deg,var(--ink) 0 3px,transparent 3px 6px)"></i>Pending</span><span><i></i>Available</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:40px">
+    <div class="secthead"><h2>My requests</h2>
+      <div class="filters"><label for="fs" class="nw" style="margin:0;align-self:center">Show</label><select id="fs"><option>All</option><option>Pending</option><option>Approved</option><option>Rejected</option><option>Cancelled</option></select></div>
+    </div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Type</th><th>Dates</th><th style="text-align:right">Days</th><th>Status</th><th>Reason</th><th></th></tr></thead><tbody id="mine"></tbody></table></div>
+  </div>
+</div></section>
+
+<section id="mgr" class="band" hidden><div class="wrap">
+  <div class="stats" id="stats"></div>
+  <h2>Waiting for your decision</h2>
+  <div class="queue" id="queue"></div>
+  <div class="grid" style="margin-top:40px">
+    <div><h2>Away in the next 30 days</h2><div class="away" id="away"></div></div>
+    <div><h2>Public holidays</h2><div class="away" id="hols"></div><p class="hint">Holidays and weekends are not counted as leave days.</p></div>
+  </div>
+  <div style="margin-top:40px">
+    <h2>All team requests</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th style="text-align:right">Days</th><th>Status</th><th>Decision note</th></tr></thead><tbody id="all"></tbody></table></div>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap top">
+  <span>Draft prototype. People, requests and holidays are sample data, saved only in this browser.</span>
+  <button class="btn ghost small" id="reset">Reset sample data</button>
+</div></footer>
+
+<dialog id="dlg"><form method="dialog" id="dlgF">
+  <h3 id="dlgT"></h3><p id="dlgP" style="margin:8px 0 14px"></p>
+  <div id="dlgNoteW"><label for="dlgNote">Note to employee</label><textarea id="dlgNote" maxlength="200"></textarea></div>
+  <div class="btns" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" value="no">Back</button><button class="btn" value="ok" id="dlgOk">Confirm</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const ME='Alex Tan';
+const TEAM=['Alex Tan','Aina Rahman','Daniel Lee','Priya Nair','Sam Ortiz'];
+const TYPES={Annual:{q:14},Sick:{q:10},Emergency:{q:3},Unpaid:{q:null}};
+const HOLS=[['2026-12-25','Christmas Day'],['2027-01-01',"New Year's Day"],['2027-02-17','Lunar New Year'],['2027-02-18','Lunar New Year (day 2)']];
+const KEY='leave-app-v1';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const TODAY=ymd(new Date());
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=s=>{const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]};
+const fmtY=s=>fmt(s)+' '+parse(s).getFullYear();
+const range=r=>r.start===r.end?fmtY(r.start)+(r.half?' (half)':''):fmt(r.start)+' – '+fmtY(r.end);
+const isHol=s=>HOLS.some(h=>h[0]===s);
+const workDays=(a,b,half)=>{if(!a||!b||b<a)return 0;let n=0;for(let s=a;s<=b;s=addD(s,1)){const w=parse(s).getDay();if(w&&w<6&&!isHol(s))n++}return half&&a===b&&n?.5:n};
+const dn=n=>n+' day'+(n===1?'':'s');
+
+function seed(){
+  const r=(who,type,s,e,status,reason,note,half)=>({id:Math.random().toString(36).slice(2,9),who,type,start:s,end:e,half:!!half,days:workDays(s,e,half),status,reason,note:note||'',cover:'',at:addD(s,-14)});
+  return [
+    r(ME,'Annual',addD(TODAY,15),addD(TODAY,18),'Pending','Family trip over the holidays'),
+    r(ME,'Sick',addD(TODAY,-24),addD(TODAY,-24),'Approved','Fever, clinic visit','Get well soon'),
+    r(ME,'Annual',addD(TODAY,-61),addD(TODAY,-57),'Approved','Wedding in Penang','Enjoy!'),
+    r(ME,'Emergency',addD(TODAY,-40),addD(TODAY,-40),'Approved','Burst pipe at home','',true),
+    r(ME,'Annual',addD(TODAY,-90),addD(TODAY,-86),'Rejected','Short break','Quarter-end close; can we move it a week?'),
+    r('Aina Rahman','Annual',addD(TODAY,3),addD(TODAY,7),'Pending','School holidays with kids'),
+    r('Daniel Lee','Sick',addD(TODAY,1),addD(TODAY,1),'Pending','Dental surgery'),
+    r('Priya Nair','Annual',addD(TODAY,8),addD(TODAY,12),'Approved','Visiting parents','Approved, safe travels'),
+    r('Sam Ortiz','Unpaid',addD(TODAY,22),addD(TODAY,30),'Approved','Extended trip','OK, plan handover with Daniel'),
+  ];
+}
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(data))data=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)};
+
+$('who').textContent='Signed in as '+ME+' · Manager view acts as Jordan Smith, team lead';
+$('type').innerHTML=Object.keys(TYPES).map(t=>`<option>${t}</option>`).join('');
+$('cover').innerHTML='<option value="">No one needed</option>'+TEAM.filter(n=>n!==ME).map(n=>`<option>${esc(n)}</option>`).join('');
+
+function used(who,type){let u=0,p=0;for(const r of data)if(r.who===who&&r.type===type&&r.start.slice(0,4)===TODAY.slice(0,4)){if(r.status==='Approved')u+=r.days;if(r.status==='Pending')p+=r.days}return{u,p}}
+function avail(type){const q=TYPES[type].q;if(q==null)return Infinity;const{u,p}=used(ME,type);return q-u-p}
+
+function form(){
+  const t=$('type').value,a=$('start').value,b=$('end').value;
+  const single=a&&b&&a===b;$('half').disabled=!single;if(!single)$('half').checked=false;
+  const n=workDays(a,b,$('half').checked);
+  $('days').textContent=n;$('daysLbl').textContent=n===1?'working day':'working days';
+  $('rng').textContent=a&&b&&b>=a?range({start:a,end:b,half:$('half').checked}):'Pick your dates';
+  const av=avail(t);
+  $('after').textContent=av===Infinity?'Unpaid leave has no balance limit.':`${t} left after this: ${dn(av-n)} of ${TYPES[t].q}`;
+  cal(a||TODAY,a,b);
+  return{t,a,b,n,av};
+}
+function cal(base,a,b){
+  const d0=parse(base);const y=d0.getFullYear(),m=d0.getMonth();
+  const first=new Date(y,m,1),off=(first.getDay()+6)%7,len=new Date(y,m+1,0).getDate();
+  let h=`<div class="mh">${MON[m]} ${y}</div>`+['M','T','W','T','F','S','S'].map(x=>`<div class="dh">${x}</div>`).join('')+'<span></span>'.repeat(off);
+  for(let i=1;i<=len;i++){const s=y+'-'+pad(m+1)+'-'+pad(i),w=new Date(y,m,i).getDay(),c=[];
+    if(w===0||w===6)c.push('we');if(isHol(s))c.push('hol');
+    if(a&&b&&s>=a&&s<=b&&w&&w<6&&!isHol(s))c.push('on');if(s===TODAY)c.push('today');
+    h+=`<span class="${c.join(' ')}" title="${esc(HOLS.find(x=>x[0]===s)?.[1]||'')}">${i}</span>`}
+  $('cal').innerHTML=h;
+}
+function bars(){
+  $('bars').innerHTML=Object.keys(TYPES).map(t=>{const q=TYPES[t].q,{u,p}=used(ME,t);
+    if(q==null)return`<div class="bar"><span>${t}</span><span class="hint" style="margin:0">No limit · ${dn(u)} taken</span><b></b></div>`;
+    return`<div class="bar"><span>${t}</span><div class="track" role="img" aria-label="${u} taken, ${p} pending of ${q}"><i class="u" style="width:${u/q*100}%"></i><i class="p" style="width:${p/q*100}%"></i></div><b>${q-u-p} / ${q}</b></div>`}).join('');
+}
+function mine(){
+  const f=$('fs').value;const rows=data.filter(r=>r.who===ME&&(f==='All'||r.status===f)).sort((x,y)=>y.start.localeCompare(x.start));
+  $('mine').innerHTML=rows.length?rows.map(r=>`<tr><td data-l="Type">${esc(r.type)}</td><td data-l="Dates" class="nw">${esc(range(r))}</td><td data-l="Days" class="n">${r.days}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Reason">${esc(r.reason)}${r.note?`<div class="note">Manager: ${esc(r.note)}</div>`:''}</td><td data-l="">${r.status==='Pending'||(r.status==='Approved'&&r.start>TODAY)?`<button class="btn ghost small" data-cancel="${esc(r.id)}">Cancel</button>`:''}</td></tr>`).join(''):`<tr><td colspan="6"><div class="empty">No ${f==='All'?'':f.toLowerCase()+' '}requests yet.</div></td></tr>`;
+}
+function mgr(){
+  const pend=data.filter(r=>r.status==='Pending').sort((x,y)=>x.start.localeCompare(y.start));
+  const end30=addD(TODAY,30);
+  const away=data.filter(r=>r.status==='Approved'&&r.end>=TODAY&&r.start<=end30).sort((x,y)=>x.start.localeCompare(y.start));
+  const outToday=data.filter(r=>r.status==='Approved'&&r.start<=TODAY&&r.end>=TODAY).length;
+  $('stats').innerHTML=[[pend.length,'waiting for you',1],[outToday,'out today'],[away.length,'approved, next 30 days'],[TEAM.length,'people on the team']].map(s=>`<div class="stat${s[2]?' hi':''}"><div class="num">${s[0]}</div><div>${s[1]}</div></div>`).join('');
+  $('queue').innerHTML=pend.length?pend.map(r=>{const q=TYPES[r.type].q,{u,p}=used(r.who,r.type);const clash=data.filter(o=>o.id!==r.id&&o.status==='Approved'&&o.start<=r.end&&o.end>=r.start).map(o=>o.who);
+    return`<div class="card"><div class="secthead" style="margin:0"><h3>${esc(r.who)}</h3><span class="st Pending">${esc(r.type)}</span></div><div class="days">${dn(r.days)}</div><div class="nw">${esc(range(r))}</div><div>${esc(r.reason)}</div><div class="meta">${q==null?'Unpaid, no limit':`Balance ${q-u-p+r.days} of ${q} before this`}${r.cover?' · Cover: '+esc(r.cover):''}</div>${clash.length?`<div class="meta" style="color:var(--red)">Overlaps with ${esc(clash.join(', '))}</div>`:''}<div class="btns"><button class="btn small" data-act="Approved" data-id="${esc(r.id)}">Approve</button><button class="btn ghost small" data-act="Rejected" data-id="${esc(r.id)}">Reject</button></div></div>`}).join(''):'<div class="empty">All caught up. No requests waiting.</div>';
+  $('away').innerHTML=away.length?away.map(r=>`<div><b>${esc(r.who)}</b><span>${esc(r.type)}</span><span class="nw">${esc(range(r))}</span></div>`).join(''):'<div class="empty">Nobody is away.</div>';
+  $('hols').innerHTML=HOLS.map(h=>`<div><b class="nw">${esc(fmtY(h[0]))}</b><span>${esc(h[1])}</span><span class="hint" style="margin:0">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][parse(h[0]).getDay()]}</span></div>`).join('');
+  $('all').innerHTML=[...data].sort((x,y)=>y.start.localeCompare(x.start)).map(r=>`<tr><td data-l="Employee">${esc(r.who)}</td><td data-l="Type">${esc(r.type)}</td><td data-l="Dates" class="nw">${esc(range(r))}</td><td data-l="Days" class="n">${r.days}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Note">${esc(r.note)}</td></tr>`).join('');
+}
+const render=()=>{form();bars();mine();mgr()};
+
+let pending=null;
+function ask(title,text,note,cb){$('dlgT').textContent=title;$('dlgP').textContent=text;$('dlgNoteW').hidden=!note;$('dlgNote').value='';pending=cb;$('dlg').showModal()}
+$('dlg').addEventListener('close',()=>{if($('dlg').returnValue==='ok'&&pending)pending($('dlgNote').value.trim());pending=null});
+
+['type','start','end','half'].forEach(id=>$(id).addEventListener('input',()=>{$('err').textContent='';if(id==='start'&&$('start').value&&(!$('end').value||$('end').value<$('start').value))$('end').value=$('start').value;form()}));
+$('end').addEventListener('focus',()=>{if($('start').value)$('end').min=$('start').value});
+$('clear').addEventListener('click',()=>setTimeout(()=>{$('err').textContent='';form()}));
+$('f').addEventListener('submit',e=>{e.preventDefault();
+  const{t,a,b,n,av}=form(),reason=$('reason').value.trim();
+  let m='';
+  if(!a||!b)m='Choose a first and last day.';
+  else if(b<a)m='The last day is before the first day.';
+  else if(n===0)m='Those dates are all weekends or holidays, so no leave is needed.';
+  else if(t!=='Sick'&&a<TODAY)m='Only sick leave can be backdated.';
+  else if(n>av)m=`Not enough ${t.toLowerCase()} leave: you'd need ${dn(n)}, ${dn(Math.max(av,0))} left.`;
+  else if(!reason)m='Add a short reason.';
+  else{const o=data.find(r=>r.who===ME&&(r.status==='Pending'||r.status==='Approved')&&r.start<=b&&r.end>=a);if(o)m=`Overlaps your ${o.status.toLowerCase()} ${o.type.toLowerCase()} leave on ${range(o)}.`}
+  if(m){$('err').textContent=m;return}
+  ask('Submit this request?',`${t} leave, ${range({start:a,end:b,half:$('half').checked})}: ${dn(n)}.`,false,()=>{
+    data.push({id:Math.random().toString(36).slice(2,9),who:ME,type:t,start:a,end:b,half:$('half').checked,days:n,status:'Pending',reason,note:'',cover:$('cover').value,at:ymd(new Date())});
+    save();$('f').reset();render();toast('Request sent to your manager');});
+});
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-cancel]');
+  if(c){const r=data.find(x=>x.id===c.dataset.cancel);ask('Cancel this request?',`${r.type} leave, ${range(r)}. The days go back to your balance.`,false,()=>{r.status='Cancelled';save();render();toast('Request cancelled')});return}
+  const d=e.target.closest('[data-act]');
+  if(d){const r=data.find(x=>x.id===d.dataset.id),ok=d.dataset.act==='Approved';ask(ok?'Approve leave?':'Reject leave?',`${r.who}: ${r.type}, ${range(r)} (${dn(r.days)}).`,true,note=>{r.status=d.dataset.act;r.note=note;save();render();toast(ok?'Approved, '+r.who+' will be notified':'Rejected')})}
+});
+$('fs').addEventListener('change',mine);
+$('reset').addEventListener('click',()=>ask('Reset sample data?','All requests go back to the starting examples.',false,()=>{data=seed();save();render();toast('Sample data restored')}));
+function view(v){$('emp').hidden=v!=='emp';$('mgr').hidden=v!=='mgr';$('tabEmp').setAttribute('aria-pressed',v==='emp');$('tabMgr').setAttribute('aria-pressed',v==='mgr');if(location.hash!=='#'+(v==='mgr'?'manager':'employee'))history.replaceState(null,'','#'+(v==='mgr'?'manager':'employee'))}
+$('tabEmp').addEventListener('click',()=>view('emp'));$('tabMgr').addEventListener('click',()=>view('mgr'));
+addEventListener('hashchange',()=>view(location.hash==='#manager'?'mgr':'emp'));
+$('start').value=addD(TODAY,(8-parse(TODAY).getDay())%7||7);$('end').value=addD($('start').value,2);
+render();view(location.hash==='#manager'?'mgr':'emp');
+}
+</script>
+</body>
+</html>
