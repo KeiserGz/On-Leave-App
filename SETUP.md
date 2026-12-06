@@ -87,6 +87,7 @@ Rules checked on the server, so they can't be bypassed from the browser:
 - **Leave application form:** the **Print** button next to any request (employees on **My leave**, employers under **Approvals > All requests**) prints a one-page A4 form with the employee's details, the dates and working days, the balance, the decision, and signature lines for the employee and the approver.
 - **Request list:** **Approvals > Print list** prints all requests for the chosen team and year, with totals.
 - **Balance sheet:** **Staff > Print balances** prints every active person's taken, pending and remaining days, grouped by team.
+- **Monthly report:** the **Monthly report** page (employers only) shows a summary for any month and team. It includes working days in the month, leave days taken, attendance, totals by leave type, team and person, a register of approved leave, requests still waiting, the month's public holidays, and Prepared by / Reviewed by signature lines. Choose a month and press **Print report**. In the last days of each month and the first days of the next, the Approvals page shows a reminder to print it.
 - **Any page:** printing with the browser's own Print or Ctrl+P hides buttons and menus.
 
 To get a PDF instead of paper, choose **Save as PDF** in the print dialog. Set `COMPANY_NAME` in `config.js` so it appears at the top of every printout.

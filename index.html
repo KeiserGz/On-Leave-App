@@ -95,6 +95,7 @@
 </div></section>
 
 <section id="v-approvals" class="band" hidden><div class="wrap">
+  <div id="monthNote"></div>
   <div class="teams" id="teams"></div>
   <div class="secthead"><h2>Waiting for a decision</h2>
     <div class="filters"><label for="ft">Team</label><select id="ft"></select></div>
@@ -111,6 +112,14 @@
   <div class="secthead"><h2>Staff</h2><div class="filters"><label for="fst">Team</label><select id="fst"></select><button class="btn ghost small" id="printBal">Print balances</button><button class="btn small" id="addStaff">Add staff</button></div></div>
   <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Staff ID</th><th>Team</th><th>Access</th><th class="n">Annual left</th><th class="n">Sick left</th><th></th></tr></thead><tbody id="staffT"></tbody></table></div>
   <p class="hint">Employer accounts approve leave for every team, manage staff and change settings. Employee accounts apply for and see only their own leave.</p>
+</div></section>
+
+<section id="v-reports" class="band" hidden><div class="wrap">
+  <div class="secthead"><h2>Monthly report</h2>
+    <div class="filters"><label for="rm">Month</label><input type="month" id="rm"><label for="rt">Team</label><select id="rt"></select><button class="btn small" id="printMonth">Print report</button></div>
+  </div>
+  <p class="hint" style="margin-top:0">Print this at the end of each month for management records. Choose <b>Save as PDF</b> in the print dialog to keep a file.</p>
+  <div class="mdoc"><div class="doc" id="mdoc"></div></div>
 </div></section>
 
 <section id="v-settings" class="band" hidden><div class="wrap">

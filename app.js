@@ -245,7 +245,7 @@ function settings() {
 }
 
 /* ---------------- routing ---------------- */
-const VIEWS = [['my-leave', 'My leave', 0], ['approvals', 'Approvals', 1], ['staff', 'Staff', 1], ['settings', 'Settings', 1]];
+const VIEWS = [['my-leave', 'My leave', 0], ['approvals', 'Approvals', 1], ['reports', 'Monthly report', 1], ['staff', 'Staff', 1], ['settings', 'Settings', 1]];
 function current() { const h = location.hash.slice(1); const v = VIEWS.find(x => x[0] === h && (!x[2] || isEmp())); return v ? v[0] : (isEmp() ? 'approvals' : 'my-leave'); }
 function render() {
   if (!me) return;
@@ -253,7 +253,7 @@ function render() {
   const others = D.profiles.filter(p => p.id !== me.id && p.active).sort((a, b) => (b.team === me.team) - (a.team === me.team) || a.full_name.localeCompare(b.full_name));
   setOpts($('cover'), '<option value="">No one needed</option>' + others.map(p => `<option value="${esc(p.id)}">${esc(p.full_name)} · ${esc(p.team)}</option>`).join(''));
   form(); bars(); mine();
-  if (isEmp()) { setOpts($('ft'), teamOpts(1)); setOpts($('fst'), teamOpts(1)); setOpts($('steam'), teamOpts(0)); approvals(); staff(); settings(); }
+  if (isEmp()) { setOpts($('ft'), teamOpts(1)); setOpts($('fst'), teamOpts(1)); setOpts($('steam'), teamOpts(0)); approvals(); staff(); settings(); reports(); }
   const waiting = isEmp() ? D.reqs.filter(r => r.status === 'Pending' && r.staff !== me.id).length : 0;
   const cur = current();
   $('nav').innerHTML = VIEWS.filter(v => !v[2] || isEmp()).map(v => `<a href="#${v[0]}" ${v[0] === cur ? 'aria-current="page"' : ''}>${v[1]}${v[0] === 'approvals' && waiting ? `<span class="badge">${waiting}</span>` : ''}</a>`).join('');
@@ -433,6 +433,79 @@ function printBalances() {
 }
 $('printAll').addEventListener('click', printList);
 $('printBal').addEventListener('click', printBalances);
+
+/* ---------------- monthly report ---------------- */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ymOf = s => s.slice(0, 7);
+const prevYm = ym => { const [y, m] = ym.split('-').map(Number); return m === 1 ? (y - 1) + '-12' : y + '-' + pad(m - 1); };
+function monthBounds(ym) { const [y, m] = ym.split('-').map(Number); return { a: ym + '-01', b: ymd(new Date(y, m, 0)), label: MONTHS[m - 1] + ' ' + y }; }
+const lastDay = s => monthBounds(ymOf(s)).b;
+// Near month end the current month is the one to print; early in a month, the one just finished.
+const defaultYm = () => (lastDay(TODAY) <= addD(TODAY, 6) ? ymOf(TODAY) : prevYm(ymOf(TODAY)));
+// Working days of a request that fall inside a+b (counted with today's rest days and holidays).
+const daysIn = (r, a, b) => { const s = r.start_date > a ? r.start_date : a, e = r.end_date < b ? r.end_date : b; if (s > e) return 0; return r.half_day ? 0.5 : workDays(s, e, false); };
+const localDay = ts => ts ? ymd(new Date(ts)) : '';
+const pct = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const z = v => v ? String(v) : '–';
+
+function monthlyHtml(ym, team) {
+  const { a, b, label } = monthBounds(ym), yr = ym.slice(0, 4);
+  const inT = r => inTeam(r, team), over = r => r.start_date <= b && r.end_date >= a;
+  const appr = D.reqs.filter(r => r.status === 'Approved' && over(r) && inT(r)).sort((x, y) => x.start_date.localeCompare(y.start_date));
+  const staffIds = new Set(appr.map(r => r.staff));
+  const people = D.profiles.filter(p => (!team || p.team === team) && (p.active || staffIds.has(p.id)));
+  const wd = workDays(a, b, false);
+  const sum = (rs, f) => rs.reduce((s, r) => s + (f ? f(r) : daysIn(r, a, b)), 0);
+  const total = sum(appr), activeN = people.filter(p => p.active).length, cap = activeN * wd;
+  const byType = TYPES.map(t => { const rs = appr.filter(r => r.type === t); return { t, days: sum(rs), n: rs.length, ppl: new Set(rs.map(r => r.staff)).size }; });
+  const teams = team ? [team] : D.teams;
+  const teamRows = teams.map(tm => {
+    const ps = people.filter(p => p.team === tm), ids = new Set(ps.map(p => p.id)), rs = appr.filter(r => ids.has(r.staff));
+    const per = TYPES.map(t => sum(rs.filter(r => r.type === t))), tot = per.reduce((s, v) => s + v, 0), c = ps.filter(p => p.active).length * wd;
+    return `<tr><td>${esc(tm)}</td><td class="n">${ps.filter(p => p.active).length}</td>${per.map(v => `<td class="n">${z(v)}</td>`).join('')}<td class="n"><b>${z(tot)}</b></td><td class="n">${c ? pct(1 - tot / c) : '–'}</td></tr>`;
+  }).join('');
+  const ytd = (id, t) => D.reqs.filter(r => r.staff === id && r.type === t && r.status === 'Approved' && r.start_date.slice(0, 4) === yr && r.start_date <= b).reduce((s, r) => s + num(r.days), 0);
+  const staffRows = teams.map(tm => {
+    const ps = people.filter(p => p.team === tm).sort((x, y) => x.full_name.localeCompare(y.full_name));
+    if (!ps.length) return '';
+    return `<tr class="grp"><td colspan="10">${esc(tm)}</td></tr>` + ps.map(p => {
+      const rs = appr.filter(r => r.staff === p.id), per = TYPES.map(t => sum(rs.filter(r => r.type === t))), tot = per.reduce((s, v) => s + v, 0), aq = quota('Annual'), ay = ytd(p.id, 'Annual');
+      return `<tr><td>${esc(p.full_name)}${p.active ? '' : ' (left)'}</td><td>${esc(p.staff_id)}</td>${per.map(v => `<td class="n">${z(v)}</td>`).join('')}<td class="n"><b>${z(tot)}</b></td><td class="n">${ay}</td><td class="n">${aq - ay}</td></tr>`;
+    }).join('');
+  }).join('');
+  const reg = appr.map(r => { const p = person(r.staff); return `<tr><td>${esc(p.full_name)}</td><td>${esc(p.team)}</td><td>${esc(r.type)}</td><td class="nw">${esc(range(r))}</td><td class="n">${daysIn(r, a, b)}</td><td>${r.decided_by ? esc(person(r.decided_by).full_name) : ''}</td></tr>`; }).join('');
+  const sub = D.reqs.filter(r => inT(r) && ymOf(localDay(r.created_at) || r.start_date) === ym);
+  const cnt = st => sub.filter(r => r.status === st).length;
+  const waiting = D.reqs.filter(r => r.status === 'Pending' && over(r) && inT(r)).sort((x, y) => x.start_date.localeCompare(y.start_date));
+  const hols = D.hols.filter(h => h.day >= a && h.day <= b);
+  return docHead('Monthly leave report', label) +
+    `<div class="rep-sum"><span>Team: <b>${esc(team || 'All teams')}</b></span><span>Period: <b>${esc(fmtY(a))} – ${esc(fmtY(b))}</b></span><span>Rest days: <b>${esc(restText())}</b></span></div>` +
+    `<div class="figs"><div><b>${wd}</b><span>working days in ${esc(MONTHS[+ym.slice(5) - 1])}</span></div><div><b>${total}</b><span>leave days taken (approved)</span></div><div><b>${cap ? pct(1 - total / cap) : '–'}</b><span>attendance (${activeN} staff)</span></div></div>` +
+    '<div class="two"><div><h2>By leave type</h2><table class="rep"><thead><tr><th>Type</th><th class="n">Days</th><th class="n">Requests</th><th class="n">People</th></tr></thead><tbody>' +
+    byType.map(x => `<tr><td>${x.t}</td><td class="n">${z(x.days)}</td><td class="n">${z(x.n)}</td><td class="n">${z(x.ppl)}</td></tr>`).join('') +
+    `</tbody></table></div><div><h2>Requests submitted in ${esc(MONTHS[+ym.slice(5) - 1])}</h2><table class="rep"><tbody><tr><td>Submitted</td><td class="n"><b>${sub.length}</b></td></tr><tr><td>Approved</td><td class="n">${cnt('Approved')}</td></tr><tr><td>Rejected</td><td class="n">${cnt('Rejected')}</td></tr><tr><td>Cancelled</td><td class="n">${cnt('Cancelled')}</td></tr><tr><td>Still pending</td><td class="n">${cnt('Pending')}</td></tr></tbody></table></div></div>` +
+    `<h2>By team</h2><table class="rep"><thead><tr><th>Team</th><th class="n">Staff</th>${TYPES.map(t => `<th class="n">${t}</th>`).join('')}<th class="n">Total days</th><th class="n">Attendance</th></tr></thead><tbody>${teamRows}</tbody></table>` +
+    `<h2>By staff</h2><table class="rep"><thead><tr><th>Name</th><th>Staff ID</th>${TYPES.map(t => `<th class="n">${t}</th>`).join('')}<th class="n">Total</th><th class="n">Annual YTD</th><th class="n">Annual left</th></tr></thead><tbody>${staffRows || '<tr><td colspan="10">No staff.</td></tr>'}</tbody></table>` +
+    `<h2>Leave register</h2><table class="rep"><thead><tr><th>Employee</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days this month</th><th>Approved by</th></tr></thead><tbody>${reg || '<tr><td colspan="6">No approved leave this month.</td></tr>'}</tbody></table>` +
+    (waiting.length ? `<h2>Still waiting for a decision</h2><table class="rep"><thead><tr><th>Employee</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days</th></tr></thead><tbody>${waiting.map(r => `<tr><td>${esc(person(r.staff).full_name)}</td><td>${esc(person(r.staff).team)}</td><td>${esc(r.type)}</td><td class="nw">${esc(range(r))}</td><td class="n">${num(r.days)}</td></tr>`).join('')}</tbody></table>` : '') +
+    `<h2>Public holidays</h2><p style="margin:4px 0">${hols.length ? hols.map(h => `${esc(fmt(h.day))} (${dayName(h.day)}): ${esc(h.name)}`).join(' · ') : 'None this month.'}</p>` +
+    `<div class="sigs"><div class="sig"><b>Prepared by</b>${esc(me.full_name)}<br>Signature and date</div><div class="sig"><b>Reviewed by</b>Name<br>Signature and date</div></div>` +
+    `<div class="doc-foot">Days are working days inside ${esc(label)}, counted with the current rest days (${esc(restText())}) and public holidays. Attendance = 1 − leave days ÷ (active staff × working days). Annual YTD = approved annual leave starting on or before ${esc(fmtY(b))}. Printed from the leave application system.</div>`;
+}
+function reports() {
+  setOpts($('rt'), teamOpts(1));
+  if (!$('rm').value) $('rm').value = defaultYm();
+  $('rm').max = ymOf(lastDay(TODAY));
+  $('mdoc').innerHTML = monthlyHtml($('rm').value, $('rt').value);
+  // Month-end reminder on the Approvals page.
+  const endSoon = lastDay(TODAY) <= addD(TODAY, 4), early = TODAY.slice(8) <= '05';
+  const ym = endSoon ? ymOf(TODAY) : early ? prevYm(ymOf(TODAY)) : '';
+  $('monthNote').innerHTML = ym ? `<div class="mnote"><span>${endSoon ? 'Month end is coming:' : 'Last month is finished:'} the ${esc(monthBounds(ym).label)} leave report is ready to print.</span><a class="btn small" href="#reports" data-ym="${esc(ym)}">Open report</a></div>` : '';
+}
+$('rm').addEventListener('change', () => { if ($('rm').value) $('mdoc').innerHTML = monthlyHtml($('rm').value, $('rt').value); });
+$('rt').addEventListener('change', () => { $('mdoc').innerHTML = monthlyHtml($('rm').value, $('rt').value); });
+$('monthNote').addEventListener('click', e => { const l = e.target.closest('[data-ym]'); if (l) $('rm').value = l.dataset.ym; });
+$('printMonth').addEventListener('click', () => printDoc(monthlyHtml($('rm').value, $('rt').value)));
 
 /* ---------------- staff dialog ---------------- */
 let editing = null;

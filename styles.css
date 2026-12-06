@@ -154,3 +154,17 @@ footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
   body.print-doc #app,body.print-doc #boot,body.print-doc #setup,body.print-doc #login,body.print-doc #pw{display:none!important}
   body.print-doc #printArea{display:block}
 }
+
+/* ---------- monthly report ---------- */
+.mdoc{border:1px solid var(--line);border-radius:14px;background:#fff;color:#000;padding:clamp(16px,4vw,14mm);overflow-x:auto}
+.mdoc .rep{min-width:640px}
+.mdoc .two .rep{min-width:0}
+@media(max-width:600px){.mdoc .two{grid-template-columns:minmax(0,1fr)}}
+.filters input[type=month]{width:auto;min-height:40px;padding:6px 10px;font-size:15px}
+.mnote{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--mint);color:var(--mintInk);border-radius:14px;padding:14px 18px;margin-bottom:20px;font-weight:600}
+.doc .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.doc .figs div{border:1px solid #000;padding:8px 10px}
+.doc .figs b{display:block;font:700 18pt/1.1 "Space Grotesk",Arial,sans-serif}
+.doc .figs span{font-size:9pt}
+.doc .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
+@media print{.mdoc{border:0;padding:0}}
