@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Leave Application</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an office tool staff use in a minute and trust
+   IDEA the paper leave slip: one form, a stamped status, a balance card, a staff register
+   PICTURE the live slip summary: working days large beside a month calendar of the request
+   COLOUR white and black, one mint field for the summary and approvals; night black with mint ink
+   TYPE Space Grotesk 700 for titles and figures + Inter for text
+   LAYOUT laptop: form left, summary + balances right; phone: title, summary, form, history */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mut:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#d9d9d9,#2c2c2c);--mint:light-dark(#b8f5d0,#123a26);--mintInk:light-dark(#0b0b0b,#b8f5d0);--soft:light-dark(#f4f4f4,#161616);--red:light-dark(#c4221a,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05}
+h2{font-size:24px;line-height:1.15;margin-bottom:14px}
+h3{font-size:18px}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{border-bottom:1px solid var(--line);padding-block:18px}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.who{color:var(--mut);font-size:14px;margin-top:4px}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);min-height:44px;display:inline-flex;align-items:center}
+.nav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nav .badge{background:var(--mint);color:var(--mintInk);border-radius:999px;font-size:12px;padding:1px 7px;margin-left:6px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.panel{border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.4vw,28px);background:var(--bg)}
+form{display:grid;gap:16px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.req{color:var(--red)}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--mintInk) 60%,transparent);outline-offset:2px;border-color:var(--ink)}
+.check{display:flex;gap:10px;align-items:center;font-weight:500;margin:0}
+.check input{width:22px;min-height:22px;height:22px;accent-color:var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin-top:5px}
+.err{color:var(--red);font-size:14px;font-weight:600;min-height:1.2em}
+.btn{font:600 16px Inter,sans-serif;border-radius:10px;padding:12px 20px;min-height:46px;cursor:pointer;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.small{padding:8px 14px;min-height:40px;font-size:14px}
+.btn.danger{background:transparent;color:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.slip{background:var(--mint);color:var(--mintInk);border-radius:14px;padding:clamp(18px,2.4vw,28px);display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:22px}
+.big{font-size:clamp(56px,8vw,84px);line-height:.95;font-weight:700}
+.slip .lbl{font-weight:600;margin-top:6px}
+.slip .rng{font-size:15px;margin-top:10px}
+.slip .after{margin-top:14px;font-size:14px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:13px;text-align:center}
+.cal .mh{grid-column:1/-1;font:700 15px "Space Grotesk",sans-serif;text-align:start;margin-bottom:4px}
+.cal .dh{font-weight:600;opacity:.7}
+.cal span{padding:5px 0;border-radius:6px;font-variant-numeric:tabular-nums}
+.cal .we{opacity:.4}
+.cal .hol{text-decoration:underline wavy;opacity:.55}
+.cal .on{background:var(--mintInk);color:var(--mint);font-weight:700;opacity:1}
+.cal .today{outline:1.5px solid currentColor}
+.bal{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.track{height:12px;border-radius:6px;background:var(--soft);border:1px solid var(--line);overflow:hidden;display:flex}
+.track i{display:block;height:100%}
+.track .u{background:var(--ink)}
+.track .p{background:repeating-linear-gradient(45deg,var(--ink) 0 3px,transparent 3px 6px)}
+.bar b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{font-size:13px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1.5px solid var(--ink);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:11px 10px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1.5px solid var(--ink);white-space:nowrap}
+.st.Pending{border-style:dashed}
+.st.Approved{background:var(--mint);color:var(--mintInk);border-color:var(--mint)}
+.st.Rejected{background:var(--ink);color:var(--bg)}
+.st.Cancelled{border-color:var(--line);color:var(--mut)}
+.team{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin-top:3px}
+.secthead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.secthead h2{margin:0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters label{margin:0}
+.filters select{width:auto;min-height:40px;padding:6px 10px;font-size:15px}
+.queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.card{border:1.5px dashed var(--ink);border-radius:14px;padding:18px;display:grid;gap:10px;align-content:start}
+.card .days{font:700 34px/1 "Space Grotesk",sans-serif}
+.card .meta{font-size:14px;color:var(--mut)}
+.empty{padding:26px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);text-align:center}
+.away{display:grid}
+.away>div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-bottom:32px}
+.tcard{background:var(--soft);border-radius:14px;padding:16px 18px}
+.tcard h3{margin-bottom:10px}
+.tcard dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.tcard dt{font-size:13px;color:var(--mut)}
+.tcard dd{margin:0;font:700 28px/1.1 "Space Grotesk",sans-serif}
+.tcard.hi{background:var(--mint);color:var(--mintInk)}
+.tcard.hi dt{color:inherit}
+.login{min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:var(--mint)}
+.lcard{background:var(--bg);color:var(--ink);border-radius:18px;padding:clamp(22px,4vw,36px);width:min(440px,100%);display:grid;gap:18px;border:1.5px solid var(--ink)}
+.lcard h1{font-size:36px}
+.demo{font-size:14px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px}
+.demo table{font-size:14px;margin-top:6px}
+.demo td{padding:5px 4px}
+.demo button{background:none;border:0;color:var(--ink);font:600 14px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 0;text-align:left}
+.days7{display:flex;flex-wrap:wrap;gap:8px}
+.days7 label{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin:0;min-height:44px;cursor:pointer}
+.days7 input{width:20px;height:20px;min-height:20px;accent-color:var(--ink)}
+.quota{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;max-width:calc(100% - 32px);z-index:5}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{border:1.5px solid var(--ink);border-radius:14px;background:var(--bg);color:var(--ink);padding:22px;width:min(460px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+footer{color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* ---------- monthly report ---------- */
+.mdoc{border:1px solid var(--line);border-radius:14px;background:#fff;color:#000;padding:clamp(16px,4vw,14mm);overflow-x:auto}
+.mdoc .rep{min-width:640px}
+.mdoc .two .rep{min-width:0}
+@media(max-width:600px){.mdoc .two{grid-template-columns:minmax(0,1fr)}}
+.filters input[type=month]{width:auto;min-height:40px;padding:6px 10px;font-size:15px}
+.mnote{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--mint);color:var(--mintInk);border-radius:14px;padding:14px 18px;margin-bottom:20px;font-weight:600}
+.doc .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.doc .figs div{border:1px solid #000;padding:8px 10px}
+.doc .figs b{display:block;font:700 18pt/1.1 "Space Grotesk",Arial,sans-serif}
+.doc .figs span{font-size:9pt}
+.doc .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
+@media print{.mdoc{border:0;padding:0}}
+.pv{position:fixed;inset:0;background:#5f6368;overflow:auto;z-index:20}
+.pvbar{position:sticky;top:0;z-index:1;background:var(--bg);color:var(--ink);padding:12px max(16px,3vw);border-bottom:1px solid var(--line);display:grid;gap:6px}
+.pvbar .top{gap:10px}
+.pvbar .hint{margin:0}
+.pvpage{background:#fff;color:#000;width:min(210mm,calc(100% - 24px));margin:20px auto 40px;padding:clamp(16px,5vw,14mm);box-shadow:0 2px 14px rgba(0,0,0,.35);overflow-x:auto}
+.pvpage .rep{min-width:600px}
+@media print{
+  @page{size:A4;margin:14mm}
+  html,body{background:#fff!important;color:#000!important}
+  body.pv-open>*:not(#pv){display:none!important}
+  body.pv-open .pv{position:static;background:#fff;overflow:visible}
+  body.pv-open .pvbar{display:none}
+  body.pv-open .pvpage{box-shadow:none;margin:0;padding:0;width:auto}
+  .btn,.nav,.filters,footer,.toast,header .top>button{display:none!important}
+}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.side{order:-1}}
+@media(max-width:600px){.slip{grid-template-columns:minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}.away>div{grid-template-columns:minmax(0,1fr) auto}.away>div>span:nth-child(2){grid-column:1/-1;order:3}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px;text-align:left}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+
+<section id="login" class="login" hidden>
+  <form class="lcard" id="lf" novalidate>
+    <div><h1>Leave application</h1><div class="hint" style="font-size:15px">Sign in with your staff account</div></div>
+    <div><label for="lu">Staff name or ID</label><select id="lu"></select></div>
+    <div><label for="lp">PIN</label><input id="lp" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"></div>
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn" type="submit">Sign in</button>
+    <div class="demo">Sample accounts for this draft, all with PIN <b>1234</b>. Tap one to fill it in.
+      <table><tbody id="demo"></tbody></table>
+    </div>
+  </form>
+</section>
+
+<div id="app" hidden>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Leave application</h1><div class="who" id="who"></div></div>
+    <button class="btn ghost small" id="logout">Sign out</button>
+  </div>
+  <nav class="nav" id="nav"></nav>
+</div></header>
+
+<main>
+<section id="v-my-leave" class="band"><div class="wrap">
+  <div class="grid">
+    <div class="panel">
+      <h2>New request</h2>
+      <form id="f" novalidate>
+        <div><label for="type">Leave type <span class="req">*</span></label><select id="type"></select></div>
+        <div class="row2">
+          <div><label for="start">First day <span class="req">*</span></label><input type="date" id="start"></div>
+          <div><label for="end">Last day <span class="req">*</span></label><input type="date" id="end"></div>
+        </div>
+        <label class="check" for="half"><input type="checkbox" id="half"> Half day (single date only)</label>
+        <div><label for="reason">Reason <span class="req">*</span></label><textarea id="reason" maxlength="300" placeholder="A short note for management"></textarea></div>
+        <div><label for="cover">Work covered by</label><select id="cover"></select><div class="hint">Who picks up urgent work while you're away. Your own team is listed first.</div></div>
+        <div class="err" id="err" role="alert"></div>
+        <div class="btns"><button class="btn" id="submit" type="submit">Submit request</button><button class="btn ghost" type="reset" id="clear">Clear</button></div>
+      </form>
+    </div>
+    <div class="side">
+      <div class="slip" aria-live="polite">
+        <div>
+          <div class="big num" id="days">0</div>
+          <div class="lbl" id="daysLbl">working days</div>
+          <div class="rng" id="rng">Pick your dates</div>
+          <div class="after" id="after"></div>
+        </div>
+        <div class="cal" id="cal"></div>
+      </div>
+      <div class="panel" style="margin-top:20px">
+        <h3 style="margin-bottom:12px">Your balance, <span id="yr"></span></h3>
+        <div id="bars" class="bal"></div>
+        <div class="key" style="margin-top:12px"><span><i style="background:var(--ink)"></i>Taken</span><span><i style="background:repeating-linear-gradient(45deg,var(--ink) 0 3px,transparent 3px 6px)"></i>Pending</span><span><i></i>Available</span></div>
+        <p class="hint" id="restNote"></p>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:40px">
+    <div class="secthead"><h2>My requests</h2>
+      <div class="filters"><label for="fs">Show</label><select id="fs"><option>All</option><option>Pending</option><option>Approved</option><option>Rejected</option><option>Cancelled</option></select></div>
+    </div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Type</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Reason</th><th></th></tr></thead><tbody id="mine"></tbody></table></div>
+  </div>
+</div></section>
+
+<section id="v-approvals" class="band" hidden><div class="wrap">
+  <div id="monthNote"></div>
+  <div class="teams" id="teams"></div>
+  <div class="secthead"><h2>Waiting for a decision</h2>
+    <div class="filters"><label for="ft">Team</label><select id="ft"></select></div>
+  </div>
+  <div class="queue" id="queue"></div>
+  <div style="margin-top:40px">
+    <h2>Away in the next 30 days</h2>
+    <div class="away" id="away"></div>
+  </div>
+  <div style="margin-top:40px">
+    <div class="secthead"><h2>All requests, this year</h2><button class="btn ghost small" id="printAll">Print list</button></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Decision</th><th></th></tr></thead><tbody id="all"></tbody></table></div>
+  </div>
+</div></section>
+
+<section id="v-staff" class="band" hidden><div class="wrap">
+  <div class="secthead"><h2>Staff</h2><div class="filters"><label for="fst">Team</label><select id="fst"></select><button class="btn ghost small" id="printBal">Print balances</button><button class="btn small" id="addStaff">Add staff</button></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Staff ID</th><th>Team</th><th>Access</th><th class="n">Annual left</th><th class="n">Sick left</th><th></th></tr></thead><tbody id="staffT"></tbody></table></div>
+  <p class="hint">Employer accounts can approve leave for every team, manage staff and change settings. Employee accounts can only apply for and see their own leave.</p>
+</div></section>
+
+<section id="v-reports" class="band" hidden><div class="wrap">
+  <div class="secthead"><h2>Monthly report</h2>
+    <div class="filters"><label for="rm">Month</label><input type="month" id="rm"><label for="rt">Team</label><select id="rt"></select><button class="btn small" id="printMonth">Print report</button></div>
+  </div>
+  <p class="hint" style="margin-top:0">Print this at the end of each month for management records.</p>
+  <div class="mdoc"><div class="doc" id="mdoc"></div></div>
+</div></section>
+
+<section id="v-settings" class="band" hidden><div class="wrap">
+  <div class="grid">
+    <div class="panel">
+      <h2>Rest days</h2>
+      <p class="hint" style="margin-top:0">Ticked days are not working days, so they are never counted as leave.</p>
+      <div class="days7" id="rest"></div>
+      <h2 style="margin-top:28px">Yearly allowance</h2>
+      <div class="quota" id="quota"></div>
+      <p class="hint">Days per person each calendar year. Unpaid leave has no limit.</p>
+    </div>
+    <div class="panel">
+      <h2>Public holidays</h2>
+      <div class="away" id="hols"></div>
+      <form id="hf" class="row2" style="margin-top:16px;align-items:end" novalidate>
+        <div><label for="hd">Date</label><input type="date" id="hd"></div>
+        <div><label for="hn">Holiday name</label><input id="hn" maxlength="60"></div>
+        <div class="btns" style="grid-column:1/-1"><button class="btn small">Add holiday</button></div>
+      </form>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap top">
+  <span>Draft prototype. Staff, requests and holidays are sample data, saved only in this browser. Sign-in here is for demonstration and is not secure.</span>
+  <button class="btn ghost small" id="reset">Reset sample data</button>
+</div></footer>
+</div>
+
+<dialog id="dlg"><form method="dialog">
+  <h3 id="dlgT"></h3><p id="dlgP" style="margin:8px 0 14px"></p>
+  <div id="dlgNoteW"><label for="dlgNote">Note to employee</label><textarea id="dlgNote" maxlength="200"></textarea></div>
+  <div class="btns" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" value="no">Back</button><button class="btn" value="ok" id="dlgOk">Confirm</button></div>
+</form></dialog>
+
+<dialog id="sd"><form id="sf" novalidate>
+  <h3 id="sdT">Add staff</h3>
+  <div><label for="sn">Full name <span class="req">*</span></label><input id="sn" maxlength="60"></div>
+  <div class="row2">
+    <div><label for="steam">Team</label><select id="steam"></select></div>
+    <div><label for="srole">Access</label><select id="srole"><option>Employee</option><option>Employer</option></select></div>
+  </div>
+  <div><label for="spin">PIN <span class="req">*</span></label><input id="spin" inputmode="numeric" maxlength="8"><div class="hint">4 to 8 digits. Share it with the staff member privately.</div></div>
+  <div class="err" id="serr" role="alert"></div>
+  <div class="btns" style="justify-content:space-between"><button class="btn danger small" type="button" id="sdel">Remove</button><span class="btns"><button class="btn ghost" type="button" id="scancel">Cancel</button><button class="btn" id="ssave">Save</button></span></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<div id="pv" class="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pvT">
+  <div class="pvbar">
+    <div class="top"><b id="pvT">Print preview</b><span class="btns"><button class="btn small" id="pvSave">Save to print</button><button class="btn ghost small" id="pvPrint">Print</button><button class="btn ghost small" id="pvClose">Close</button></span></div>
+    <p class="hint" id="pvNote">This viewer blocks printing. Save the file, open it, then print it or save it as PDF.</p>
+  </div>
+  <div class="pvpage"><div class="doc" id="pvDoc"></div></div>
+</div>
+
+<script>
+{
+const TEAMS=['Management','IT Support / Installer','Berjaya'];
+const TYPES=['Annual','Sick','Emergency','Unpaid'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const minD=(a,b)=>a<b?a:b;
+const KEY='leave-app-v3',SKEY='leave-app-session';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const TODAY=ymd(new Date());
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=s=>{const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]};
+const fmtY=s=>fmt(s)+' '+parse(s).getFullYear();
+const range=r=>r.start===r.end?fmtY(r.start)+(r.half?' (half)':''):fmt(r.start)+' – '+fmtY(r.end);
+const dn=n=>n+' day'+(n===1?'':'s');
+const uid=()=>Math.random().toString(36).slice(2,9);
+const $=id=>document.getElementById(id);
+
+let S;
+const isRest=s=>S.settings.rest.includes(parse(s).getDay());
+const isHol=s=>S.settings.hols.some(h=>h[0]===s);
+const workDays=(a,b,half)=>{if(!a||!b||b<a)return 0;let n=0;for(let s=a;s<=b;s=addD(s,1))if(!isRest(s)&&!isHol(s))n++;return half&&a===b&&n?.5:n};
+
+function seed(){
+  const staff=[
+    ['S001','Faridah Hassan','Management','Employer'],['S002','Lim Wei Jie','Management','Employer'],['S003','Nurul Izzah','Management','Employee'],
+    ['S101','Alex Tan','IT Support / Installer','Employee'],['S102','Hafiz Rahim','IT Support / Installer','Employee'],['S103','Daniel Lee','IT Support / Installer','Employee'],['S104','Kumar Raj','IT Support / Installer','Employee'],
+    ['S201','Aina Rahman','Berjaya','Employee'],['S202','Priya Nair','Berjaya','Employee'],['S203','Siti Aminah','Berjaya','Employee'],
+  ].map(([id,name,team,role])=>({id,name,team,role,pin:'1234'}));
+  S={staff,reqs:[],settings:{rest:[5,6,0],quota:{Annual:14,Sick:14,Emergency:3},hols:[['2026-12-25','Christmas Day'],['2027-01-01',"New Year's Day"],['2027-02-06','Lunar New Year'],['2027-02-07','Lunar New Year (day 2)']]}};
+  const r=(who,type,s,e,status,reason,note,half,by)=>S.reqs.push({id:uid(),who,type,start:s,end:e,half:!!half,days:workDays(s,e,half),status,reason,note:note||'',cover:'',by:by||(status==='Pending'?'':'S001'),at:minD(addD(s,-14),addD(TODAY,-3)),decidedAt:status==='Pending'?'':minD(addD(s,-10),TODAY)});
+  r('S101','Annual',addD(TODAY,15),addD(TODAY,18),'Pending','Family trip over the holidays');
+  r('S101','Sick',addD(TODAY,-24),addD(TODAY,-24),'Approved','Fever, clinic visit','Get well soon');
+  r('S101','Annual',addD(TODAY,-61),addD(TODAY,-55),'Approved','Wedding in Penang','Enjoy!');
+  r('S101','Emergency',addD(TODAY,-40),addD(TODAY,-40),'Approved','Burst pipe at home','',true,'S002');
+  r('S101','Annual',addD(TODAY,-90),addD(TODAY,-86),'Rejected','Short break','Year-end installs are full that week; can we move it?');
+  r('S201','Annual',addD(TODAY,3),addD(TODAY,8),'Pending','School holidays with kids');
+  r('S103','Sick',addD(TODAY,1),addD(TODAY,1),'Pending','Dental surgery');
+  r('S003','Annual',addD(TODAY,10),addD(TODAY,11),'Pending','Moving house');
+  r('S202','Annual',addD(TODAY,8),addD(TODAY,13),'Approved','Visiting parents','Approved, safe travels');
+  r('S102','Annual',addD(TODAY,2),addD(TODAY,4),'Approved','Hari Raya visit to family','Hand over site jobs to Kumar','', 'S002');
+  r('S203','Unpaid',addD(TODAY,22),addD(TODAY,32),'Approved','Extended trip','OK, plan handover with Priya');
+  return S;
+}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.staff))S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let me=null;
+const person=id=>S.staff.find(p=>p.id===id)||{name:'Former staff',team:'—',role:'Employee',id};
+const isEmp=()=>me&&me.role==='Employer';
+
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)};
+let pend=null;
+function ask(title,text,note,cb){$('dlgT').textContent=title;$('dlgP').textContent=text;$('dlgNoteW').hidden=!note;$('dlgNote').value='';pend=cb;$('dlg').showModal()}
+$('dlg').addEventListener('close',()=>{const cb=pend;pend=null;if($('dlg').returnValue==='ok'&&cb)cb($('dlgNote').value.trim())});
+
+/* ---------- login ---------- */
+function loginScreen(){
+  $('lu').innerHTML=TEAMS.map(t=>`<optgroup label="${esc(t)}">`+S.staff.filter(p=>p.team===t).map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id)})</option>`).join('')+'</optgroup>').join('');
+  const pick=[S.staff.find(p=>p.role==='Employer'),...TEAMS.map(t=>S.staff.find(p=>p.team===t&&p.role==='Employee'))].filter(Boolean);
+  $('demo').innerHTML=pick.map(p=>`<tr><td><button type="button" data-fill="${esc(p.id)}">${esc(p.name)}</button></td><td>${esc(p.role)}</td><td>${esc(p.team)}</td></tr>`).join('');
+  $('login').hidden=false;$('app').hidden=true;$('lp').value='';$('lerr').textContent='';
+}
+$('demo').addEventListener('click',e=>{const b=e.target.closest('[data-fill]');if(b){$('lu').value=b.dataset.fill;$('lp').value='1234';$('lp').focus()}});
+$('lf').addEventListener('submit',e=>{e.preventDefault();const p=S.staff.find(x=>x.id===$('lu').value);
+  if(!p||$('lp').value!==p.pin){$('lerr').textContent='That PIN is not right. Try again or ask management to reset it.';return}
+  me=p;try{sessionStorage.setItem(SKEY,p.id)}catch(e){}start()});
+$('logout').addEventListener('click',()=>{me=null;try{sessionStorage.removeItem(SKEY)}catch(e){}history.replaceState(null,'',location.pathname+location.search);loginScreen()});
+
+/* ---------- employee ---------- */
+const quota=t=>t==='Unpaid'?null:S.settings.quota[t];
+function used(who,type,yr){let u=0,p=0;for(const r of S.reqs)if(r.who===who&&r.type===type&&r.start.slice(0,4)===yr){if(r.status==='Approved')u+=r.days;if(r.status==='Pending')p+=r.days}return{u,p}}
+function avail(who,type,yr){const q=quota(type);if(q==null)return Infinity;const{u,p}=used(who,type,yr);return q-u-p}
+function form(){
+  const t=$('type').value,a=$('start').value,b=$('end').value;
+  const single=a&&b&&a===b;$('half').disabled=!single;if(!single)$('half').checked=false;
+  const n=workDays(a,b,$('half').checked),yr=(a||TODAY).slice(0,4);
+  $('days').textContent=n;$('daysLbl').textContent=n===1?'working day':'working days';
+  $('rng').textContent=a&&b&&b>=a?range({start:a,end:b,half:$('half').checked}):'Pick your dates';
+  const av=avail(me.id,t,yr);
+  $('after').textContent=av===Infinity?'Unpaid leave has no balance limit.':`${t} left after this: ${dn(av-n)} of ${quota(t)} (${yr})`;
+  cal(a||TODAY,a,b);
+  return{t,a,b,n,av};
+}
+function cal(base,a,b){
+  const d0=parse(base),y=d0.getFullYear(),m=d0.getMonth();
+  const off=(new Date(y,m,1).getDay()+6)%7,len=new Date(y,m+1,0).getDate();
+  let h=`<div class="mh">${MON[m]} ${y}</div>`+['M','T','W','T','F','S','S'].map(x=>`<div class="dh">${x}</div>`).join('')+'<span></span>'.repeat(off);
+  for(let i=1;i<=len;i++){const s=y+'-'+pad(m+1)+'-'+pad(i),c=[];
+    if(isRest(s))c.push('we');if(isHol(s))c.push('hol');
+    if(a&&b&&s>=a&&s<=b&&!isRest(s)&&!isHol(s))c.push('on');if(s===TODAY)c.push('today');
+    h+=`<span class="${c.join(' ')}" title="${esc(S.settings.hols.find(x=>x[0]===s)?.[1]||'')}">${i}</span>`}
+  $('cal').innerHTML=h;
+}
+function bars(){
+  const yr=TODAY.slice(0,4);$('yr').textContent=yr;
+  $('bars').innerHTML=TYPES.map(t=>{const q=quota(t),{u,p}=used(me.id,t,yr);
+    if(q==null)return`<div class="bar"><span>${t}</span><span class="hint" style="margin:0">No limit · ${dn(u)} taken</span><b></b></div>`;
+    return`<div class="bar"><span>${t}</span><div class="track" role="img" aria-label="${u} taken, ${p} pending of ${q}"><i class="u" style="width:${Math.min(u/q,1)*100}%"></i><i class="p" style="width:${Math.min(p/q,1)*100}%"></i></div><b>${q-u-p} / ${q}</b></div>`}).join('');
+  $('restNote').textContent='Not counted as leave: '+S.settings.rest.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(d=>DOW[d]).join(', ')+' and public holidays.';
+}
+function mine(){
+  const f=$('fs').value,rows=S.reqs.filter(r=>r.who===me.id&&(f==='All'||r.status===f)).sort((x,y)=>y.start.localeCompare(x.start));
+  $('mine').innerHTML=rows.length?rows.map(r=>`<tr><td data-l="Type">${esc(r.type)}</td><td data-l="Dates" class="nw">${esc(range(r))}</td><td data-l="Days" class="n">${r.days}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Reason">${esc(r.reason)}${r.note||r.by?`<div class="note">${r.by?esc(person(r.by).name)+': ':''}${esc(r.note||r.status.toLowerCase())}</div>`:''}</td><td data-l=""><span class="btns" style="justify-content:flex-end"><button class="btn ghost small" data-print="${esc(r.id)}">Print</button>${r.status==='Pending'||(r.status==='Approved'&&r.start>TODAY)?`<button class="btn ghost small" data-cancel="${esc(r.id)}">Cancel</button>`:''}</span></td></tr>`).join(''):`<tr><td colspan="6"><div class="empty">No ${f==='All'?'':f.toLowerCase()+' '}requests yet.</div></td></tr>`;
+}
+
+/* ---------- employer ---------- */
+const teamOpts=all=>(all?'<option value="">All teams</option>':'')+TEAMS.map(t=>`<option>${esc(t)}</option>`).join('');
+const inTeam=(r,t)=>!t||person(r.who).team===t;
+function approvals(){
+  const t=$('ft').value,end30=addD(TODAY,30);
+  $('teams').innerHTML=TEAMS.map(tm=>{const ids=S.staff.filter(p=>p.team===tm).map(p=>p.id);const rs=S.reqs.filter(r=>ids.includes(r.who));
+    const out=rs.filter(r=>r.status==='Approved'&&r.start<=TODAY&&r.end>=TODAY).length,pn=rs.filter(r=>r.status==='Pending').length;
+    return`<div class="tcard${pn?' hi':''}"><h3>${esc(tm)}</h3><dl><div><dt>Staff</dt><dd>${ids.length}</dd></div><div><dt>Out today</dt><dd>${out}</dd></div><div><dt>Waiting</dt><dd>${pn}</dd></div></dl></div>`}).join('');
+  const q=S.reqs.filter(r=>r.status==='Pending'&&inTeam(r,t)).sort((x,y)=>x.start.localeCompare(y.start));
+  $('queue').innerHTML=q.length?q.map(r=>{const p=person(r.who),qt=quota(r.type),{u,p:pp}=used(r.who,r.type,r.start.slice(0,4)),own=r.who===me.id;
+    const clash=S.reqs.filter(o=>o.id!==r.id&&o.status==='Approved'&&o.start<=r.end&&o.end>=r.start&&person(o.who).team===p.team).map(o=>person(o.who).name);
+    return`<div class="card"><div class="secthead" style="margin:0"><h3>${esc(p.name)}</h3><span class="team">${esc(p.team)}</span></div><div class="days">${dn(r.days)}</div><div><b>${esc(r.type)}</b> · <span class="nw">${esc(range(r))}</span></div><div>${esc(r.reason)}</div><div class="meta">${qt==null?'Unpaid, no limit':`Balance ${qt-u-pp+r.days} of ${qt} before this`}${r.cover?' · Cover: '+esc(person(r.cover).name):''}</div>${clash.length?`<div class="meta" style="color:var(--red)">Same team away: ${esc(clash.join(', '))}</div>`:''}${own?'<div class="meta">This is your own request. Another employer account must decide it.</div>':`<div class="btns"><button class="btn small" data-act="Approved" data-id="${esc(r.id)}">Approve</button><button class="btn ghost small" data-act="Rejected" data-id="${esc(r.id)}">Reject</button></div>`}</div>`}).join(''):`<div class="empty">All caught up. No requests waiting${t?' from '+esc(t):''}.</div>`;
+  const aw=S.reqs.filter(r=>r.status==='Approved'&&r.end>=TODAY&&r.start<=end30&&inTeam(r,t)).sort((x,y)=>x.start.localeCompare(y.start));
+  $('away').innerHTML=aw.length?aw.map(r=>`<div><b>${esc(person(r.who).name)}</b><span><span class="team">${esc(person(r.who).team)}</span> ${esc(r.type)}</span><span class="nw">${esc(range(r))}</span></div>`).join(''):'<div class="empty">Nobody is away.</div>';
+  $('all').innerHTML=S.reqs.filter(r=>inTeam(r,t)&&r.start.slice(0,4)===TODAY.slice(0,4)).sort((x,y)=>y.start.localeCompare(x.start)).map(r=>`<tr><td data-l="Employee">${esc(person(r.who).name)}</td><td data-l="Team"><span class="team">${esc(person(r.who).team)}</span></td><td data-l="Type">${esc(r.type)}</td><td data-l="Dates" class="nw">${esc(range(r))}</td><td data-l="Days" class="n">${r.days}</td><td data-l="Status"><span class="st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Decision">${r.by?esc(person(r.by).name)+(r.note?': '+esc(r.note):''):''}</td><td data-l=""><button class="btn ghost small" data-print="${esc(r.id)}">Print</button></td></tr>`).join('');
+}
+function staff(){
+  const t=$('fst').value,yr=TODAY.slice(0,4);
+  $('staffT').innerHTML=S.staff.filter(p=>!t||p.team===t).sort((a,b)=>TEAMS.indexOf(a.team)-TEAMS.indexOf(b.team)||a.name.localeCompare(b.name)).map(p=>`<tr><td data-l="Name"><b>${esc(p.name)}</b>${p.id===me.id?' (you)':''}</td><td data-l="Staff ID">${esc(p.id)}</td><td data-l="Team"><span class="team">${esc(p.team)}</span></td><td data-l="Access">${esc(p.role)}</td><td data-l="Annual left" class="n">${avail(p.id,'Annual',yr)}</td><td data-l="Sick left" class="n">${avail(p.id,'Sick',yr)}</td><td data-l=""><button class="btn ghost small" data-edit="${esc(p.id)}">Edit</button></td></tr>`).join('');
+}
+function settings(){
+  $('rest').innerHTML=[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" data-rest="${d}" ${S.settings.rest.includes(d)?'checked':''}>${DOW[d]}</label>`).join('');
+  $('quota').innerHTML=TYPES.filter(t=>t!=='Unpaid').map(t=>`<div><label for="q-${t}">${t}</label><input type="number" min="0" max="60" step="0.5" id="q-${t}" data-quota="${t}" value="${S.settings.quota[t]}"></div>`).join('');
+  $('hols').innerHTML=S.settings.hols.length?S.settings.hols.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(h=>`<div><b class="nw">${esc(fmtY(h[0]))}</b><span>${esc(h[1])} <span class="hint">${DOW[parse(h[0]).getDay()]}</span></span><button class="btn ghost small" data-delhol="${esc(h[0])}">Remove</button></div>`).join(''):'<div class="empty">No holidays added.</div>';
+}
+
+/* ---------- routing ---------- */
+const VIEWS=[['my-leave','My leave',0],['approvals','Approvals',1],['reports','Monthly report',1],['staff','Staff',1],['settings','Settings',1]];
+function render(){
+  if(!me)return;
+  form();bars();mine();
+  if(isEmp()){approvals();staff();settings();reports()}
+  const waiting=S.reqs.filter(r=>r.status==='Pending'&&r.who!==me.id).length;
+  const cur=current();
+  $('nav').innerHTML=VIEWS.filter(v=>!v[2]||isEmp()).map(v=>`<a href="#${v[0]}" ${v[0]===cur?'aria-current="page"':''}>${v[1]}${v[0]==='approvals'&&waiting?`<span class="badge">${waiting}</span>`:''}</a>`).join('');
+  VIEWS.forEach(v=>$('v-'+v[0]).hidden=v[0]!==cur);
+}
+function current(){const h=location.hash.slice(1);const v=VIEWS.find(x=>x[0]===h&&(!x[2]||isEmp()));return v?v[0]:(isEmp()?'approvals':'my-leave')}
+addEventListener('hashchange',render);
+function start(){
+  $('login').hidden=true;$('app').hidden=false;
+  $('who').textContent=`${me.name} · ${me.team} · ${me.role}`;
+  $('type').innerHTML=TYPES.map(t=>`<option>${t}</option>`).join('');
+  const others=S.staff.filter(p=>p.id!==me.id).sort((a,b)=>(b.team===me.team)-(a.team===me.team));
+  $('cover').innerHTML='<option value="">No one needed</option>'+others.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.team)}</option>`).join('');
+  $('ft').innerHTML=teamOpts(1);$('fst').innerHTML=teamOpts(1);$('steam').innerHTML=teamOpts(0);
+  let s=addD(TODAY,1);while(isRest(s)||isHol(s))s=addD(s,1);$('start').value=s;$('end').value=s;
+  $('f').reset();$('start').value=s;$('end').value=s;
+  render();window.scrollTo(0,0);
+}
+
+/* ---------- events ---------- */
+['type','start','end','half'].forEach(id=>$(id).addEventListener('input',()=>{$('err').textContent='';if(id==='start'&&$('start').value&&(!$('end').value||$('end').value<$('start').value))$('end').value=$('start').value;if(id==='start')$('end').min=$('start').value;form()}));
+$('clear').addEventListener('click',()=>setTimeout(()=>{$('err').textContent='';form()}));
+$('f').addEventListener('submit',e=>{e.preventDefault();
+  const{t,a,b,n,av}=form(),reason=$('reason').value.trim();let m='';
+  if(!a||!b)m='Choose a first and last day.';
+  else if(b<a)m='The last day is before the first day.';
+  else if(a.slice(0,4)!==b.slice(0,4))m='Split leave that crosses into a new year into two requests.';
+  else if(n===0)m='Those dates are all rest days or holidays, so no leave is needed.';
+  else if(t!=='Sick'&&a<TODAY)m='Only sick leave can be backdated.';
+  else if(n>av)m=`Not enough ${t.toLowerCase()} leave: you'd need ${dn(n)}, ${dn(Math.max(av,0))} left.`;
+  else if(!reason)m='Add a short reason.';
+  else{const o=S.reqs.find(r=>r.who===me.id&&(r.status==='Pending'||r.status==='Approved')&&r.start<=b&&r.end>=a);if(o)m=`Overlaps your ${o.status.toLowerCase()} ${o.type.toLowerCase()} leave on ${range(o)}.`}
+  if(m){$('err').textContent=m;return}
+  const half=$('half').checked,cover=$('cover').value;
+  ask('Submit this request?',`${t} leave, ${range({start:a,end:b,half})}: ${dn(n)}.`,false,()=>{
+    S.reqs.push({id:uid(),who:me.id,type:t,start:a,end:b,half,days:n,status:'Pending',reason,note:'',cover,by:'',at:TODAY});
+    save();$('f').reset();$('start').value=a;$('end').value=a;render();toast('Request sent to management')});
+});
+$('fs').addEventListener('change',mine);$('ft').addEventListener('change',approvals);$('fst').addEventListener('change',staff);
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-cancel]');
+  if(c){const r=S.reqs.find(x=>x.id===c.dataset.cancel);ask('Cancel this request?',`${r.type} leave, ${range(r)}. The days go back to your balance.`,false,()=>{r.status='Cancelled';r.decidedAt=TODAY;save();render();toast('Request cancelled')});return}
+  const d=e.target.closest('[data-act]');
+  if(d){const r=S.reqs.find(x=>x.id===d.dataset.id),ok=d.dataset.act==='Approved',p=person(r.who);ask(ok?'Approve leave?':'Reject leave?',`${p.name} (${p.team}): ${r.type}, ${range(r)}, ${dn(r.days)}.`,true,note=>{r.status=d.dataset.act;r.note=note;r.by=me.id;r.decidedAt=TODAY;save();render();toast(ok?'Approved for '+p.name:'Rejected')});return}
+  const h=e.target.closest('[data-delhol]');
+  if(h){S.settings.hols=S.settings.hols.filter(x=>x[0]!==h.dataset.delhol);save();render();toast('Holiday removed');return}
+  const pr=e.target.closest('[data-print]');
+  if(pr){const r=S.reqs.find(x=>x.id===pr.dataset.print);if(r)preview(slipDoc(r));return}
+  const ed=e.target.closest('[data-edit]');
+  if(ed)openStaff(S.staff.find(p=>p.id===ed.dataset.edit));
+});
+$('rest').addEventListener('change',e=>{const d=+e.target.dataset.rest;S.settings.rest=e.target.checked?[...S.settings.rest,d]:S.settings.rest.filter(x=>x!==d);save();render();toast('Rest days updated')});
+$('quota').addEventListener('change',e=>{const v=Number(e.target.value);if(!(v>=0)){e.target.value=S.settings.quota[e.target.dataset.quota];return}S.settings.quota[e.target.dataset.quota]=v;save();render();toast('Allowance updated')});
+$('hf').addEventListener('submit',e=>{e.preventDefault();const d=$('hd').value,n=$('hn').value.trim();if(!d||!n){toast('Add a date and a name');return}
+  S.settings.hols=S.settings.hols.filter(x=>x[0]!==d).concat([[d,n]]);save();$('hf').reset();render();toast('Holiday added')});
+
+let editing=null;
+function openStaff(p){editing=p||null;$('sdT').textContent=p?'Edit '+p.name:'Add staff';$('sn').value=p?p.name:'';$('steam').value=p?p.team:TEAMS[1];$('srole').value=p?p.role:'Employee';$('spin').value=p?p.pin:'';$('serr').textContent='';$('sdel').hidden=!p||p.id===me.id;$('sd').showModal()}
+$('addStaff').addEventListener('click',()=>openStaff(null));
+$('scancel').addEventListener('click',()=>$('sd').close());
+$('sf').addEventListener('submit',e=>{e.preventDefault();const name=$('sn').value.trim(),pin=$('spin').value.trim(),team=$('steam').value,role=$('srole').value;
+  if(!name){$('serr').textContent='Enter a name.';return}
+  if(!/^\d{4,8}$/.test(pin)){$('serr').textContent='PIN must be 4 to 8 digits.';return}
+  if(editing&&editing.id===me.id&&role!=='Employer'){$('serr').textContent='You cannot remove your own employer access.';return}
+  if(editing)Object.assign(editing,{name,pin,team,role});
+  else{const base=(TEAMS.indexOf(team))*100;let n=base+1;while(S.staff.some(p=>p.id==='S'+String(n).padStart(3,'0')))n++;S.staff.push({id:'S'+String(n).padStart(3,'0'),name,team,role,pin})}
+  save();$('sd').close();if(editing&&editing.id===me.id)$('who').textContent=`${me.name} · ${me.team} · ${me.role}`;render();toast(editing?'Staff updated':'Staff added: '+name)});
+$('sdel').addEventListener('click',()=>{const p=editing;$('sd').close();ask('Remove '+p.name+'?','They will no longer be able to sign in. Their past leave records are kept.',false,()=>{S.staff=S.staff.filter(x=>x.id!==p.id);save();render();toast('Removed '+p.name)})});
+/* ---------- printing ---------- */
+const DOC_CSS=`.doc{color:#000;background:#fff;font:10.5pt/1.45 Inter,Arial,sans-serif;max-width:180mm;margin:0 auto}
+.doc h1{font:700 20pt/1.1 "Space Grotesk",Arial,sans-serif;letter-spacing:-.02em;margin:2px 0 0}
+.doc h2{font:700 11pt "Space Grotesk",Arial,sans-serif;margin:16px 0 6px;padding-bottom:3px;border-bottom:1.5px solid #000}
+.doc-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px 16px;padding-bottom:10px;border-bottom:3px solid #000}
+.doc-co{font-weight:600;font-size:11pt}
+.doc-ref{text-align:right;font-size:9.5pt;white-space:nowrap}
+.kv{width:100%;border-collapse:collapse;font-size:10.5pt}
+.kv th{width:34%;text-align:left;font-weight:600;color:#000;font-size:10pt;border:0;border-bottom:1px solid #bbb;padding:5px 8px 5px 0;vertical-align:top}
+.kv td{border:0;border-bottom:1px solid #bbb;padding:5px 0;vertical-align:top}
+.stamp{display:inline-block;border:2px solid #000;padding:2px 10px;font:700 12pt "Space Grotesk",Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.stamp.Pending{border-style:dashed}
+.sigs{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:34px}
+.sig{border-top:1px solid #000;padding-top:4px;font-size:9.5pt}
+.sig b{display:block;font-size:10pt}
+.doc-foot{margin-top:22px;font-size:8.5pt;color:#444;border-top:1px solid #bbb;padding-top:6px}
+.rep{width:100%;border-collapse:collapse;font-size:9pt}
+.rep th{color:#000;font-size:8.5pt;border-bottom:1.5px solid #000;padding:4px 5px;text-align:left}
+.rep td{border-bottom:1px solid #ccc;padding:4px 5px;vertical-align:top}
+.rep .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rep .grp td{font-weight:700;background:#eee;border-bottom:1px solid #000}
+.rep-sum{display:flex;flex-wrap:wrap;gap:6px 22px;margin:10px 0;font-size:9.5pt}
+.doc tr,.doc .sigs{break-inside:avoid}.doc thead{display:table-header-group}
+.doc .nw{white-space:nowrap}
+.doc .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.doc .figs div{border:1px solid #000;padding:8px 10px}
+.doc .figs b{display:block;font:700 18pt/1.1 "Space Grotesk",Arial,sans-serif}
+.doc .figs span{font-size:9pt}
+.doc .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}`;
+document.head.insertAdjacentHTML('beforeend','<style>'+DOC_CSS+'</style>');
+const COMPANY='Sample Company Sdn Bhd';
+const restText=()=>S.settings.rest.slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(d=>DOW[d]).join(', ')||'none';
+const dayName=s=>DOW[parse(s).getDay()];
+const kv=rows=>`<table class="kv"><tbody>${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
+const docHead=(title,ref)=>`<div class="doc-head"><div><div class="doc-co">${esc(COMPANY)}</div><h1>${esc(title)}</h1></div><div class="doc-ref">${ref?esc(ref)+'<br>':''}Printed ${esc(fmtY(TODAY))}<br>by ${esc(me.name)}</div></div>`;
+const docFoot=()=>`<div class="doc-foot">Working days exclude rest days (${esc(restText())}) and public holidays. Sample data from the leave application demo.</div>`;
+function slipDoc(r){
+  const p=person(r.who),yr=r.start.slice(0,4),q=quota(r.type),{u,p:pp}=used(r.who,r.type,yr),decider=r.by?person(r.by).name:'',ref='LV-'+r.id.toUpperCase();
+  const bal=q==null?kv([['Leave type','Unpaid, no yearly limit'],['Unpaid days approved in '+yr,esc(dn(u))]])
+    :kv([['Yearly entitlement',esc(dn(q))],['Approved this year',esc(dn(u))],['Pending this year',esc(dn(pp))],['Balance left','<b>'+esc(dn(q-u-pp))+'</b>']]);
+  const stamp=`<span class="stamp ${esc(r.status)}">${esc(r.status)}</span>`;
+  const dec=r.status==='Pending'?kv([['Status',stamp]]):kv([['Status',stamp],[r.status==='Cancelled'?'Cancelled by':'Decided by',esc(decider||p.name)],['Date',esc(r.decidedAt?fmtY(r.decidedAt):'—')],['Note',esc(r.note||'—')]]);
+  const html=docHead('Leave application form','Ref '+ref)+
+    '<h2>Employee</h2>'+kv([['Name',esc(p.name)],['Staff ID',esc(p.id)],['Team',esc(p.team)]])+
+    '<h2>Leave requested</h2>'+kv([['Leave type',esc(r.type)],['First day',esc(fmtY(r.start)+' ('+dayName(r.start)+')')],['Last day',esc(fmtY(r.end)+' ('+dayName(r.end)+')')],['Working days','<b>'+esc(r.days+(r.half?' (half day)':''))+'</b>'],['Reason',esc(r.reason)],['Work covered by',esc(r.cover?person(r.cover).name:'Not needed')],['Submitted',esc(r.at?fmtY(r.at):'—')]])+
+    `<h2>${esc(r.type)} leave balance, ${esc(yr)}</h2>`+bal+'<h2>Decision</h2>'+dec+
+    `<div class="sigs"><div class="sig"><b>Employee</b>${esc(p.name)}<br>Signature and date</div><div class="sig"><b>${r.status==='Rejected'?'Decided by':'Approved by'}</b>${esc(r.status==='Approved'||r.status==='Rejected'?decider:'Name')}<br>Signature and date</div></div>`+docFoot();
+  return{title:'Leave application form · '+p.name,file:`Leave form ${ref} ${p.name}`,html};
+}
+function listDoc(){
+  const t=$('ft').value,yr=TODAY.slice(0,4),rows=S.reqs.filter(r=>inTeam(r,t)&&r.start.slice(0,4)===yr).sort((a,b)=>a.start.localeCompare(b.start)),c=st=>rows.filter(r=>r.status===st);
+  const days=c('Approved').reduce((s,r)=>s+r.days,0);
+  const html=docHead(`Leave requests, ${yr}`)+`<div class="rep-sum"><span>Team: <b>${esc(t||'All teams')}</b></span><span>Requests: <b>${rows.length}</b></span><span>Approved: <b>${c('Approved').length}</b> (${esc(dn(days))})</span><span>Pending: <b>${c('Pending').length}</b></span><span>Rejected: <b>${c('Rejected').length}</b></span><span>Cancelled: <b>${c('Cancelled').length}</b></span></div>`+
+    `<table class="rep"><thead><tr><th>Employee</th><th>Staff ID</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Decided by</th></tr></thead><tbody>`+
+    (rows.length?rows.map(r=>{const p=person(r.who);return`<tr><td>${esc(p.name)}</td><td>${esc(p.id)}</td><td>${esc(p.team)}</td><td>${esc(r.type)}</td><td class="nw">${esc(range(r))}</td><td class="n">${r.days}</td><td>${esc(r.status)}</td><td>${r.by?esc(person(r.by).name):''}</td></tr>`}).join(''):'<tr><td colspan="8">No requests.</td></tr>')+'</tbody></table>'+docFoot();
+  return{title:'Leave requests '+yr+(t?' · '+t:''),file:`Leave requests ${yr}${t?' '+t:''}`,html};
+}
+function balDoc(){
+  const t=$('fst').value,yr=TODAY.slice(0,4),teams=t?[t]:TEAMS;
+  const cell=(id,type)=>{const q=quota(type),{u,p}=used(id,type,yr);return`<td class="n">${u}</td><td class="n">${p}</td><td class="n"><b>${q-u-p}</b></td>`};
+  const body=teams.map(tm=>{const ps=S.staff.filter(p=>p.team===tm).sort((a,b)=>a.name.localeCompare(b.name));if(!ps.length)return'';
+    return`<tr class="grp"><td colspan="12">${esc(tm)} (${ps.length})</td></tr>`+ps.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.id)}</td>${cell(p.id,'Annual')}${cell(p.id,'Sick')}${cell(p.id,'Emergency')}<td class="n">${used(p.id,'Unpaid',yr).u}</td></tr>`).join('')}).join('');
+  const html=docHead(`Staff leave balances, ${yr}`)+`<div class="rep-sum"><span>Team: <b>${esc(t||'All teams')}</b></span><span>Entitlement: Annual <b>${quota('Annual')}</b>, Sick <b>${quota('Sick')}</b>, Emergency <b>${quota('Emergency')}</b> days</span></div>`+
+    `<table class="rep"><thead><tr><th rowspan="2">Name</th><th rowspan="2">Staff ID</th><th class="n" colspan="3">Annual</th><th class="n" colspan="3">Sick</th><th class="n" colspan="3">Emergency</th><th class="n">Unpaid</th></tr><tr>${'<th class="n">Taken</th><th class="n">Pending</th><th class="n">Left</th>'.repeat(3)}<th class="n">Taken</th></tr></thead><tbody>${body||'<tr><td colspan="12">No staff.</td></tr>'}</tbody></table>`+docFoot();
+  return{title:'Staff leave balances '+yr,file:`Leave balances ${yr}${t?' '+t:''}`,html};
+}
+let curDoc=null,dl=null,lastFocus=null;
+function preview(d){
+  curDoc=d;lastFocus=document.activeElement;$('pvT').textContent=d.title;$('pvDoc').innerHTML=d.html;
+  $('pvSave').hidden=!dl;$('pvNote').textContent=dl?'This viewer blocks printing. Save the file, open it, then print it or save it as PDF.':'Printing and saving are blocked in this viewer. Open this page in a normal browser tab to print.';
+  $('pv').hidden=false;document.body.classList.add('pv-open');$('pv').scrollTop=0;$('pvClose').focus();
+}
+function closePv(){$('pv').hidden=true;document.body.classList.remove('pv-open');curDoc=null;if(lastFocus)lastFocus.focus()}
+$('pvClose').addEventListener('click',closePv);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pv').hidden)closePv()});
+$('pvPrint').addEventListener('click',()=>{try{window.print()}catch(e){}toast(dl?'If no print dialog opened, use Save to print':'Printing is blocked here')});
+const fileHtml=d=>`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(d.title)}</title><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#e8e8e8}.page{background:#fff;max-width:210mm;margin:16px auto;padding:14mm;box-sizing:border-box}.bar{text-align:center;padding:14px}.bar button{font:600 16px Inter,Arial,sans-serif;padding:11px 20px;border-radius:9px;border:0;background:#000;color:#fff;cursor:pointer}@page{size:A4;margin:14mm}@media print{body{background:#fff}.bar{display:none}.page{margin:0;padding:0;max-width:none}}\n${DOC_CSS}</style></head><body><div class="bar"><button onclick="window.print()">Print or save as PDF</button></div><div class="page"><div class="doc">${d.html}</div></div></body></html>`;
+$('pvSave').addEventListener('click',async()=>{
+  if(!curDoc||!dl)return;
+  try{await dl.save({filename:curDoc.file.replace(/[^\w .()-]+/g,'').trim()+'.html',data:fileHtml(curDoc)});toast('Saved. Open the file to print it.')}
+  catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('Wait a moment, then try again');return}
+    if(c==='host_unavailable'){toast('This app cannot save files. Open the page in a browser to print.');return}
+    dl=null;$('pvSave').hidden=true;toast('Saving is not available here')}
+});
+$('printAll').addEventListener('click',()=>preview(listDoc()));
+$('printBal').addEventListener('click',()=>preview(balDoc()));
+const num = v => Number(v) || 0;
+/* ---------------- monthly report ---------------- */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ymOf = s => s.slice(0, 7);
+const prevYm = ym => { const [y, m] = ym.split('-').map(Number); return m === 1 ? (y - 1) + '-12' : y + '-' + pad(m - 1); };
+function monthBounds(ym) { const [y, m] = ym.split('-').map(Number); return { a: ym + '-01', b: ymd(new Date(y, m, 0)), label: MONTHS[m - 1] + ' ' + y }; }
+const lastDay = s => monthBounds(ymOf(s)).b;
+// Near month end the current month is the one to print; early in a month, the one just finished.
+const defaultYm = () => (lastDay(TODAY) <= addD(TODAY, 6) ? ymOf(TODAY) : prevYm(ymOf(TODAY)));
+// Working days of a request that fall inside a+b (counted with today's rest days and holidays).
+const daysIn = (r, a, b) => { const s = r.start > a ? r.start : a, e = r.end < b ? r.end : b; if (s > e) return 0; return r.half ? 0.5 : workDays(s, e, false); };
+const localDay = s => s || '';
+const pct = v => (Math.round(v * 1000) / 10).toFixed(1) + '%';
+const z = v => v ? String(v) : '–';
+
+function monthlyHtml(ym, team) {
+  const { a, b, label } = monthBounds(ym), yr = ym.slice(0, 4);
+  const inT = r => inTeam(r, team), over = r => r.start <= b && r.end >= a;
+  const appr = S.reqs.filter(r => r.status === 'Approved' && over(r) && inT(r)).sort((x, y) => x.start.localeCompare(y.start));
+  const staffIds = new Set(appr.map(r => r.who));
+  const people = S.staff.filter(p => (!team || p.team === team) && (true || staffIds.has(p.id)));
+  const wd = workDays(a, b, false);
+  const sum = (rs, f) => rs.reduce((s, r) => s + (f ? f(r) : daysIn(r, a, b)), 0);
+  const total = sum(appr), activeN = people.filter(p => true).length, cap = activeN * wd;
+  const byType = TYPES.map(t => { const rs = appr.filter(r => r.type === t); return { t, days: sum(rs), n: rs.length, ppl: new Set(rs.map(r => r.who)).size }; });
+  const teams = team ? [team] : TEAMS;
+  const teamRows = teams.map(tm => {
+    const ps = people.filter(p => p.team === tm), ids = new Set(ps.map(p => p.id)), rs = appr.filter(r => ids.has(r.who));
+    const per = TYPES.map(t => sum(rs.filter(r => r.type === t))), tot = per.reduce((s, v) => s + v, 0), c = ps.filter(p => true).length * wd;
+    return `<tr><td>${esc(tm)}</td><td class="n">${ps.filter(p => true).length}</td>${per.map(v => `<td class="n">${z(v)}</td>`).join('')}<td class="n"><b>${z(tot)}</b></td><td class="n">${c ? pct(1 - tot / c) : '–'}</td></tr>`;
+  }).join('');
+  const ytd = (id, t) => S.reqs.filter(r => r.who === id && r.type === t && r.status === 'Approved' && r.start.slice(0, 4) === yr && r.start <= b).reduce((s, r) => s + num(r.days), 0);
+  const staffRows = teams.map(tm => {
+    const ps = people.filter(p => p.team === tm).sort((x, y) => x.name.localeCompare(y.name));
+    if (!ps.length) return '';
+    return `<tr class="grp"><td colspan="10">${esc(tm)}</td></tr>` + ps.map(p => {
+      const rs = appr.filter(r => r.who === p.id), per = TYPES.map(t => sum(rs.filter(r => r.type === t))), tot = per.reduce((s, v) => s + v, 0), aq = quota('Annual'), ay = ytd(p.id, 'Annual');
+      return `<tr><td>${esc(p.name)}${true ? '' : ' (left)'}</td><td>${esc(p.id)}</td>${per.map(v => `<td class="n">${z(v)}</td>`).join('')}<td class="n"><b>${z(tot)}</b></td><td class="n">${ay}</td><td class="n">${aq - ay}</td></tr>`;
+    }).join('');
+  }).join('');
+  const reg = appr.map(r => { const p = person(r.who); return `<tr><td>${esc(p.name)}</td><td>${esc(p.team)}</td><td>${esc(r.type)}</td><td class="nw">${esc(range(r))}</td><td class="n">${daysIn(r, a, b)}</td><td>${r.by ? esc(person(r.by).name) : ''}</td></tr>`; }).join('');
+  const sub = S.reqs.filter(r => inT(r) && ymOf(localDay(r.at) || r.start) === ym);
+  const cnt = st => sub.filter(r => r.status === st).length;
+  const waiting = S.reqs.filter(r => r.status === 'Pending' && over(r) && inT(r)).sort((x, y) => x.start.localeCompare(y.start));
+  const hols = S.settings.hols.filter(h => h[0] >= a && h[0] <= b);
+  return docHead('Monthly leave report', label) +
+    `<div class="rep-sum"><span>Team: <b>${esc(team || 'All teams')}</b></span><span>Period: <b>${esc(fmtY(a))} – ${esc(fmtY(b))}</b></span><span>Rest days: <b>${esc(restText())}</b></span></div>` +
+    `<div class="figs"><div><b>${wd}</b><span>working days in ${esc(MONTHS[+ym.slice(5) - 1])}</span></div><div><b>${total}</b><span>leave days taken (approved)</span></div><div><b>${cap ? pct(1 - total / cap) : '–'}</b><span>attendance (${activeN} staff)</span></div></div>` +
+    '<div class="two"><div><h2>By leave type</h2><table class="rep"><thead><tr><th>Type</th><th class="n">Days</th><th class="n">Requests</th><th class="n">People</th></tr></thead><tbody>' +
+    byType.map(x => `<tr><td>${x.t}</td><td class="n">${z(x.days)}</td><td class="n">${z(x.n)}</td><td class="n">${z(x.ppl)}</td></tr>`).join('') +
+    `</tbody></table></div><div><h2>Requests submitted in ${esc(MONTHS[+ym.slice(5) - 1])}</h2><table class="rep"><tbody><tr><td>Submitted</td><td class="n"><b>${sub.length}</b></td></tr><tr><td>Approved</td><td class="n">${cnt('Approved')}</td></tr><tr><td>Rejected</td><td class="n">${cnt('Rejected')}</td></tr><tr><td>Cancelled</td><td class="n">${cnt('Cancelled')}</td></tr><tr><td>Still pending</td><td class="n">${cnt('Pending')}</td></tr></tbody></table></div></div>` +
+    `<h2>By team</h2><table class="rep"><thead><tr><th>Team</th><th class="n">Staff</th>${TYPES.map(t => `<th class="n">${t}</th>`).join('')}<th class="n">Total days</th><th class="n">Attendance</th></tr></thead><tbody>${teamRows}</tbody></table>` +
+    `<h2>By staff</h2><table class="rep"><thead><tr><th>Name</th><th>Staff ID</th>${TYPES.map(t => `<th class="n">${t}</th>`).join('')}<th class="n">Total</th><th class="n">Annual YTD</th><th class="n">Annual left</th></tr></thead><tbody>${staffRows || '<tr><td colspan="10">No staff.</td></tr>'}</tbody></table>` +
+    `<h2>Leave register</h2><table class="rep"><thead><tr><th>Employee</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days this month</th><th>Approved by</th></tr></thead><tbody>${reg || '<tr><td colspan="6">No approved leave this month.</td></tr>'}</tbody></table>` +
+    (waiting.length ? `<h2>Still waiting for a decision</h2><table class="rep"><thead><tr><th>Employee</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days</th></tr></thead><tbody>${waiting.map(r => `<tr><td>${esc(person(r.who).name)}</td><td>${esc(person(r.who).team)}</td><td>${esc(r.type)}</td><td class="nw">${esc(range(r))}</td><td class="n">${num(r.days)}</td></tr>`).join('')}</tbody></table>` : '') +
+    `<h2>Public holidays</h2><p style="margin:4px 0">${hols.length ? hols.map(h => `${esc(fmt(h[0]))} (${dayName(h[0])}): ${esc(h[1])}`).join(' · ') : 'None this month.'}</p>` +
+    `<div class="sigs"><div class="sig"><b>Prepared by</b>${esc(me.name)}<br>Signature and date</div><div class="sig"><b>Reviewed by</b>Name<br>Signature and date</div></div>` +
+    `<div class="doc-foot">Days are working days inside ${esc(label)}, counted with the current rest days (${esc(restText())}) and public holidays. Attendance = 1 − leave days ÷ (active staff × working days). Annual YTD = approved annual leave starting on or before ${esc(fmtY(b))}. Sample data from the leave application demo.</div>`;
+}
+function reports() {
+  if (!$('rt').options.length) $('rt').innerHTML = teamOpts(1);
+  if (!$('rm').value) $('rm').value = defaultYm();
+  $('rm').max = ymOf(lastDay(TODAY));
+  $('mdoc').innerHTML = monthlyHtml($('rm').value, $('rt').value);
+  // Month-end reminder on the Approvals page.
+  const endSoon = lastDay(TODAY) <= addD(TODAY, 4), early = TODAY.slice(8) <= '05';
+  const ym = endSoon ? ymOf(TODAY) : early ? prevYm(ymOf(TODAY)) : '';
+  $('monthNote').innerHTML = ym ? `<div class="mnote"><span>${endSoon ? 'Month end is coming:' : 'Last month is finished:'} the ${esc(monthBounds(ym).label)} leave report is ready to print.</span><a class="btn small" href="#reports" data-ym="${esc(ym)}">Open report</a></div>` : '';
+}
+$('rm').addEventListener('change', () => { if ($('rm').value) $('mdoc').innerHTML = monthlyHtml($('rm').value, $('rt').value); });
+$('rt').addEventListener('change', () => { $('mdoc').innerHTML = monthlyHtml($('rm').value, $('rt').value); });
+$('monthNote').addEventListener('click', e => { const l = e.target.closest('[data-ym]'); if (l) $('rm').value = l.dataset.ym; });
+$('printMonth').addEventListener('click', () => { const ym = $('rm').value, t = $('rt').value; preview({ title: 'Monthly leave report · ' + monthBounds(ym).label + (t ? ' · ' + t : ''), file: 'Leave report ' + ym + (t ? ' ' + t : ''), html: monthlyHtml(ym, t) }); });
+
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{dl=n;if(curDoc)$('pvSave').hidden=!dl}).catch(()=>{});
+
+$('reset').addEventListener('click',()=>ask('Reset sample data?','Staff, requests and settings go back to the starting examples. You will be signed out.',false,()=>{seed();save();me=null;try{sessionStorage.removeItem(SKEY)}catch(e){}loginScreen()}));
+
+let sid=null;try{sid=sessionStorage.getItem(SKEY)}catch(e){}
+me=S.staff.find(p=>p.id===sid)||null;
+if(me)start();else loginScreen();
+}
+</script>
+</body>
+</html>

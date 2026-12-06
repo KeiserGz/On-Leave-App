@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leave Application</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="boot" class="login"><div class="lcard"><h1>Leave application</h1><p class="hint" id="bootMsg">Loading…</p></div></div>
+
+<section id="setup" class="login" hidden>
+  <div class="lcard">
+    <h1>Almost ready</h1>
+    <p>This app isn't connected to its database yet. Open <code>config.js</code> and fill in your Supabase project URL and anon key, then reload. The steps are in <code>SETUP.md</code>.</p>
+  </div>
+</section>
+
+<section id="login" class="login" hidden>
+  <form class="lcard" id="lf" novalidate>
+    <div><h1>Leave application</h1><div class="hint brand" style="font-size:15px">Sign in with your staff account</div></div>
+    <div><label for="lu">Staff ID</label><input id="lu" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="e.g. S101"></div>
+    <div><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"></div>
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn" type="submit" id="lbtn">Sign in</button>
+    <p class="hint" style="margin:0">Forgot your password? Ask management to reset it.</p>
+  </form>
+</section>
+
+<section id="pw" class="login" hidden>
+  <form class="lcard" id="pwf" novalidate>
+    <div><h1 id="pwT">Choose your password</h1><div class="hint" id="pwH" style="font-size:15px">You signed in with a temporary password. Pick your own to continue.</div></div>
+    <div><label for="pw1">New password</label><input id="pw1" type="password" autocomplete="new-password"><div class="hint">At least 8 characters.</div></div>
+    <div><label for="pw2">Type it again</label><input id="pw2" type="password" autocomplete="new-password"></div>
+    <div class="err" id="pwerr" role="alert"></div>
+    <div class="btns"><button class="btn" type="submit" id="pwbtn">Save password</button><button class="btn ghost" type="button" id="pwcancel">Cancel</button></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Leave application</h1><div class="who" id="who"></div></div>
+    <div class="btns"><button class="btn ghost small" id="refresh">Refresh</button><button class="btn ghost small" id="chpw">Change password</button><button class="btn ghost small" id="logout">Sign out</button></div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+</div></header>
+<div class="banner" id="banner" role="alert" hidden></div>
+
+<main>
+<section id="v-my-leave" class="band"><div class="wrap">
+  <div class="grid">
+    <div class="panel">
+      <h2>New request</h2>
+      <form id="f" novalidate>
+        <div><label for="type">Leave type <span class="req">*</span></label><select id="type"><option>Annual</option><option>Sick</option><option>Emergency</option><option>Unpaid</option></select></div>
+        <div class="row2">
+          <div><label for="start">First day <span class="req">*</span></label><input type="date" id="start"></div>
+          <div><label for="end">Last day <span class="req">*</span></label><input type="date" id="end"></div>
+        </div>
+        <label class="check" for="half"><input type="checkbox" id="half"> Half day (single date only)</label>
+        <div><label for="reason">Reason <span class="req">*</span></label><textarea id="reason" maxlength="300" placeholder="A short note for management"></textarea></div>
+        <div><label for="cover">Work covered by</label><select id="cover"></select><div class="hint">Who picks up urgent work while you're away. Your own team is listed first.</div></div>
+        <div class="err" id="err" role="alert"></div>
+        <div class="btns"><button class="btn" id="submit" type="submit">Submit request</button><button class="btn ghost" type="reset" id="clear">Clear</button></div>
+      </form>
+    </div>
+    <div class="side">
+      <div class="slip" aria-live="polite">
+        <div>
+          <div class="big num" id="days">0</div>
+          <div class="lbl" id="daysLbl">working days</div>
+          <div class="rng" id="rng">Pick your dates</div>
+          <div class="after" id="after"></div>
+        </div>
+        <div class="cal" id="cal"></div>
+      </div>
+      <div class="panel" style="margin-top:20px">
+        <h3 style="margin-bottom:12px">Your balance, <span id="yr"></span></h3>
+        <div id="bars" class="bal"></div>
+        <div class="key" style="margin-top:12px"><span><i style="background:var(--ink)"></i>Taken</span><span><i class="pk"></i>Pending</span><span><i></i>Available</span></div>
+        <p class="hint" id="restNote"></p>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:40px">
+    <div class="secthead"><h2>My requests</h2>
+      <div class="filters"><label for="fs">Show</label><select id="fs"><option>All</option><option>Pending</option><option>Approved</option><option>Rejected</option><option>Cancelled</option></select></div>
+    </div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Type</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Reason</th><th></th></tr></thead><tbody id="mine"></tbody></table></div>
+  </div>
+</div></section>
+
+<section id="v-approvals" class="band" hidden><div class="wrap">
+  <div id="monthNote"></div>
+  <div class="teams" id="teams"></div>
+  <div class="secthead"><h2>Waiting for a decision</h2>
+    <div class="filters"><label for="ft">Team</label><select id="ft"></select></div>
+  </div>
+  <div class="queue" id="queue"></div>
+  <div style="margin-top:40px"><h2>Away in the next 30 days</h2><div class="away" id="away"></div></div>
+  <div style="margin-top:40px">
+    <div class="secthead"><h2>All requests</h2><div class="filters"><label for="fy">Year</label><select id="fy"></select><button class="btn ghost small" id="printAll">Print list</button></div></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Employee</th><th>Team</th><th>Type</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Decision</th><th></th></tr></thead><tbody id="all"></tbody></table></div>
+  </div>
+</div></section>
+
+<section id="v-staff" class="band" hidden><div class="wrap">
+  <div class="secthead"><h2>Staff</h2><div class="filters"><label for="fst">Team</label><select id="fst"></select><button class="btn ghost small" id="printBal">Print balances</button><button class="btn small" id="addStaff">Add staff</button></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Staff ID</th><th>Team</th><th>Access</th><th class="n">Annual left</th><th class="n">Sick left</th><th></th></tr></thead><tbody id="staffT"></tbody></table></div>
+  <p class="hint">Employer accounts approve leave for every team, manage staff and change settings. Employee accounts apply for and see only their own leave.</p>
+</div></section>
+
+<section id="v-reports" class="band" hidden><div class="wrap">
+  <div class="secthead"><h2>Monthly report</h2>
+    <div class="filters"><label for="rm">Month</label><input type="month" id="rm"><label for="rt">Team</label><select id="rt"></select><button class="btn small" id="printMonth">Print report</button></div>
+  </div>
+  <p class="hint" style="margin-top:0">Print this at the end of each month for management records. Choose <b>Save as PDF</b> in the print dialog to keep a file.</p>
+  <div class="mdoc"><div class="doc" id="mdoc"></div></div>
+</div></section>
+
+<section id="v-settings" class="band" hidden><div class="wrap">
+  <div class="grid">
+    <div class="panel">
+      <h2>Rest days</h2>
+      <p class="hint" style="margin-top:0">Ticked days are not working days, so they are never counted as leave. Changes apply to new requests.</p>
+      <div class="days7" id="rest"></div>
+      <h2 style="margin-top:28px">Yearly allowance</h2>
+      <div class="quota" id="quota"></div>
+      <p class="hint">Days per person each calendar year. Unpaid leave has no limit.</p>
+    </div>
+    <div class="panel">
+      <h2>Public holidays</h2>
+      <div class="away" id="hols"></div>
+      <form id="hf" class="row2" style="margin-top:16px;align-items:end" novalidate>
+        <div><label for="hd">Date</label><input type="date" id="hd"></div>
+        <div><label for="hn">Holiday name</label><input id="hn" maxlength="80"></div>
+        <div class="btns" style="grid-column:1/-1"><button class="btn small">Add holiday</button></div>
+      </form>
+    </div>
+  </div>
+</div></section>
+</main>
+<footer class="band"><div class="wrap top"><span id="foot">Leave application</span></div></footer>
+</div>
+
+<dialog id="dlg"><form method="dialog">
+  <h3 id="dlgT"></h3><p id="dlgP" style="margin:8px 0 14px"></p>
+  <div id="dlgNoteW"><label for="dlgNote">Note to employee</label><textarea id="dlgNote" maxlength="200"></textarea></div>
+  <div class="btns" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" value="no">Back</button><button class="btn" value="ok" id="dlgOk">Confirm</button></div>
+</form></dialog>
+
+<dialog id="sd"><form id="sf" novalidate>
+  <h3 id="sdT">Add staff</h3>
+  <div><label for="sn">Full name <span class="req">*</span></label><input id="sn" maxlength="80"></div>
+  <div id="sidW"><label for="sid">Staff ID <span class="req">*</span></label><input id="sid" maxlength="20" autocapitalize="characters" spellcheck="false"><div class="hint">Used to sign in. Letters and numbers, e.g. S105.</div></div>
+  <div class="row2">
+    <div><label for="steam">Team</label><select id="steam"></select></div>
+    <div><label for="srole">Access</label><select id="srole"><option>Employee</option><option>Employer</option></select></div>
+  </div>
+  <div id="spwW"><label for="spw" id="spwL">Temporary password <span class="req">*</span></label><input id="spw" autocomplete="off" spellcheck="false"><div class="hint">At least 8 characters. Give it to them privately; they choose their own when they first sign in.</div></div>
+  <div class="err" id="serr" role="alert"></div>
+  <div class="btns" style="justify-content:flex-end"><button class="btn ghost" type="button" id="scancel">Cancel</button><button class="btn" id="ssave">Save</button></div>
+  <div id="sExtra" class="sextra">
+    <div class="btns"><button class="btn ghost small" type="button" id="sreset">Reset password</button><button class="btn danger small" type="button" id="sactive">Switch off account</button></div>
+  </div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<div id="printArea" class="print-only"></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase-2.119.0.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
